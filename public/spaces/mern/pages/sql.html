@@ -521,6 +521,15 @@ WHERE e.salary = (
   WHERE e2.dept_id = e.dept_id
 );</code></pre>
       <p>This one is <strong>correlated</strong> — the inner subquery references <code>e.dept_id</code> from the outer row, so conceptually it re-runs once per outer row, recomputing "the minimum salary in this employee's specific department" each time. Comparing with <code>=</code> against that per-row minimum naturally handles ties correctly: if two employees in the same department are both at the department floor, both are returned, unlike an <code>ORDER BY salary LIMIT 1</code> approach which would arbitrarily cut one of them.</p>
+
+      <h3>Standard (Uncorrelated) Subquery vs Correlated Subquery</h3>
+      <table>
+        <tr><th>Feature</th><th>Standard (Uncorrelated) Subquery</th><th>Correlated Subquery</th></tr>
+        <tr><td><strong>Execution Order</strong></td><td>Runs <strong>once</strong> independently from the bottom-up.</td><td>Runs <strong>repeatedly</strong> (once per row) from the top-down.</td></tr>
+        <tr><td><strong>Dependency</strong></td><td>Does not rely on outer query columns.</td><td>References columns from the outer query table.</td></tr>
+        <tr><td><strong>Performance</strong></td><td>Generally faster because results are evaluated or cached once.</td><td>Slower on large datasets due to row-by-row iteration.</td></tr>
+      </table>
+      <p><strong>Examples:</strong> Q28 uses a standard uncorrelated subquery, while Q29 uses a correlated subquery.</p>
     </div>
   </details>
 
