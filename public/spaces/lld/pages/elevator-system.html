@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLD: Elevator System — Java (Single File Implementation)</title>
+  <meta name="description" content="LLD: Elevator System — Java (Single File Implementation)">
+  <link rel="stylesheet" href="../topic.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Career Space</a>
+    <nav aria-label="Breadcrumb"><a href="../index.html">LLD</a><span>/</span><strong>Elevator System</strong></nav>
+  </header>
+  <main class="source-response">
+    <h1>LLD: Elevator System — Java (Single File Implementation)</h1>
+    <p class="lead">This is a 45-minute interview-friendly LLD for an Elevator System, similar to the Splitwise implementation approach: simple classes, minimal design patterns, and working code.</p>
+    <p>We'll implement a building with multiple elevators, where users can request an elevator from a floor and select their destination.</p>
+
+    <h2>1. Requirements</h2>
+    <h3>Functional requirements</h3>
+    <ol>
+      <li>Building has multiple elevators.</li>
+      <li>User can request an elevator from any floor, specifying UP or DOWN.</li>
+      <li>System assigns the nearest suitable elevator.</li>
+      <li>User can select a destination floor inside the elevator.</li>
+      <li>Elevator moves one floor at a time.</li>
+      <li>Elevator stops at requested floors.</li>
+      <li>Elevator maintains its current floor, direction, and state.</li>
+    </ol>
+    <p class="note">Assumptions to keep the interview manageable: No weight limits, emergency handling, door sensors, or concurrent requests. Each elevator has a set of pending stops, and the simulation moves elevators one floor per tick.</p>
+
+    <h2>2. Classes and design</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Class</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td>Elevator</td><td>Stores current floor, direction, and pending stops; moves elevator</td></tr>
+          <tr><td>ElevatorSystem</td><td>Manages elevators and assigns requests</td></tr>
+          <tr><td>Direction</td><td>Enum for UP, DOWN, IDLE</td></tr>
+          <tr><td>TreeSet</td><td>Keeps requested stops sorted</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="class-diagram" role="img" aria-label="ElevatorSystem manages Elevator. Elevator has a Direction and a TreeSet of pending stops.">
+      <div class="diagram-box"><strong>ElevatorSystem</strong><span>List&lt;Elevator&gt;</span></div>
+      <div class="diagram-line"></div>
+      <div class="diagram-label">manages</div>
+      <div class="diagram-box"><strong>Elevator</strong><span>floor, direction, stops</span></div>
+      <div class="diagram-line"></div>
+      <div class="diagram-branches">
+        <div class="diagram-box"><strong>Direction</strong><span>UP, DOWN, IDLE</span></div>
+        <div class="diagram-box"><strong>TreeSet&lt;Integer&gt;</strong><span>Pending stops</span></div>
+      </div>
+    </div>
+
+    <h2>3. Complete Java implementation</h2>
+    <p>Copy this into Main.java and run it.</p>
+    <details class="implementation-toggle">
+      <summary>Complete Java implementation</summary>
+      <pre><code>import java.util.*;
+
+enum Direction {
+    UP, DOWN, IDLE
+}
+
+class Elevator {
+    int id;
+    int currentFloor = 0;
+    Direction direction = Direction.IDLE;
+
+    TreeSet&lt;Integer&gt; stops = new TreeSet&lt;&gt;();
+
+    Elevator(int id) {
+        this.id = id;
+    }
+
+    void addStop(int floor) {
+        stops.add(floor);
+    }
+
+    void move() {
+        if (stops.isEmpty()) {
+            direction = Direction.IDLE;
+            return;
+        }
+
+        // Choose direction if elevator is idle
+        if (direction == Direction.IDLE) {
+            int target = stops.first();
+            if (target &gt; currentFloor) {
+                direction = Direction.UP;
+            } else if (target &lt; currentFloor) {
+                direction = Direction.DOWN;
+            }
+        }
+
+        // Stop if already at requested floor
+        if (stops.remove(currentFloor)) {
+            System.out.println("Elevator " + id
+                    + " stopped at " + currentFloor);
+        } else {
+            // Move one floor
+            if (direction == Direction.UP) {
+                currentFloor++;
+            } else if (direction == Direction.DOWN) {
+                currentFloor--;
+            }
+
+            System.out.println("Elevator " + id
+                    + " reached floor " + currentFloor);
+
+            if (stops.remove(currentFloor)) {
+                System.out.println("Elevator " + id
+                        + " stopped at " + currentFloor);
+            }
+        }
+
+        // Decide next direction
+        if (stops.isEmpty()) {
+            direction = Direction.IDLE;
+        } else if (direction == Direction.UP) {
+            if (stops.higher(currentFloor) == null) {
+                direction = Direction.DOWN;
+            }
+        } else if (direction == Direction.DOWN) {
+            if (stops.lower(currentFloor) == null) {
+                direction = Direction.UP;
+            }
+        } else {
+            direction = stops.first() &gt; currentFloor
+                    ? Direction.UP : Direction.DOWN;
+        }
+    }
+
+    void showStatus() {
+        System.out.println("Elevator " + id
+                + " | Floor: " + currentFloor
+                + " | Direction: " + direction
+                + " | Stops: " + stops);
+    }
+}
+
+class ElevatorSystem {
+    List&lt;Elevator&gt; elevators = new ArrayList&lt;&gt;();
+
+    ElevatorSystem(int count) {
+        for (int i = 1; i &lt;= count; i++) {
+            elevators.add(new Elevator(i));
+        }
+    }
+
+    // User presses UP/DOWN button on a floor
+    Elevator requestElevator(int floor, Direction direction) {
+        Elevator best = null;
+        int minDistance = Integer.MAX_VALUE;
+
+        for (Elevator e : elevators) {
+
+            boolean suitable =
+                    e.direction == Direction.IDLE
+                    || (e.direction == Direction.UP
+                        &amp;&amp; direction == Direction.UP
+                        &amp;&amp; e.currentFloor &lt;= floor)
+                    || (e.direction == Direction.DOWN
+                        &amp;&amp; direction == Direction.DOWN
+                        &amp;&amp; e.currentFloor &gt;= floor);
+
+            if (suitable) {
+                int distance = Math.abs(e.currentFloor - floor);
+
+                if (distance &lt; minDistance) {
+                    minDistance = distance;
+                    best = e;
+                }
+            }
+        }
+
+        // Fallback if no elevator is suitable
+        if (best == null) {
+            for (Elevator e : elevators) {
+                int distance = Math.abs(e.currentFloor - floor);
+                if (distance &lt; minDistance) {
+                    minDistance = distance;
+                    best = e;
+                }
+            }
+        }
+
+        best.addStop(floor);
+
+        System.out.println("Elevator " + best.id
+                + " assigned to floor " + floor);
+
+        return best;
+    }
+
+    // User selects destination inside elevator
+    void selectFloor(Elevator elevator, int floor) {
+        elevator.addStop(floor);
+    }
+
+    // One simulation tick
+    void step() {
+        for (Elevator e : elevators) {
+            e.move();
+        }
+    }
+
+    void showStatus() {
+        for (Elevator e : elevators) {
+            e.showStatus();
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+
+        ElevatorSystem system = new ElevatorSystem(3);
+
+        // User at floor 3 wants to go UP
+        Elevator e1 = system.requestElevator(3, Direction.UP);
+
+        // Simulate elevator arriving at floor 3
+        for (int i = 0; i &lt; 3; i++) {
+            system.step();
+        }
+
+        // User enters and selects floor 8
+        system.selectFloor(e1, 8);
+
+        // Another user requests an elevator
+        Elevator e2 = system.requestElevator(6, Direction.DOWN);
+
+        // Simulate movements
+        for (int i = 0; i &lt; 10; i++) {
+            system.step();
+        }
+
+        system.showStatus();
+    }
+}</code></pre>
+    </details>
+
+    <p class="note">Important simplification: This implementation uses a sorted stop set and a basic direction-aware assignment algorithm. It doesn't guarantee that an elevator assigned to a DOWN request will depart downward after pickup, nor does it model passenger boarding explicitly. In a real system, hall requests and cabin destinations need separate handling.</p>
+
+    <h2>4. How elevator movement works</h2>
+    <p>Suppose elevator 1 is at floor 3, moving UP, and has stops at floors 5 and 8.</p>
+    <h3>Elevator simulation</h3>
+    <p>Moving UP</p>
+    <div class="movement" aria-label="Elevator moves from floor 3 to floor 8, stopping at floors 5 and 8">
+      <div class="floor current">F3</div><div class="floor">F4</div><div class="floor stop">F5</div><div class="floor">F6</div><div class="floor">F7</div><div class="floor stop">F8</div>
+    </div>
+    <p>Current floor: 3</p>
+    <p>Next requested stops: 5, 8</p>
+    <p>Next tick</p>
+    <p>TreeSet helps because:</p>
+    <pre><code>stops.higher(currentFloor); // Next stop above
+stops.lower(currentFloor);  // Next stop below
+stops.first();              // Lowest stop</code></pre>
+    <p>This allows the elevator to continue in the same direction until no stops remain in that direction, then reverse.</p>
+
+    <h2>5. Topics you should know for the interview</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Topic</th><th>What interviewer might ask</th></tr></thead>
+        <tbody>
+          <tr><td>OOP</td><td>Why separate Elevator and ElevatorSystem?</td></tr>
+          <tr><td>Encapsulation</td><td>Why should stops and floor be private?</td></tr>
+          <tr><td>Enum</td><td>Why use Direction instead of strings?</td></tr>
+          <tr><td>TreeSet</td><td>Why not ArrayList or Queue?</td></tr>
+          <tr><td>Scheduling</td><td>How do you select the best elevator?</td></tr>
+          <tr><td>State management</td><td>How do you handle IDLE, UP, DOWN?</td></tr>
+          <tr><td>SOLID</td><td>How would you make scheduling extensible?</td></tr>
+          <tr><td>Concurrency</td><td>What if multiple users press buttons simultaneously?</td></tr>
+          <tr><td>Edge cases</td><td>What if every elevator is busy?</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Time complexity</h3>
+    <p>Let \(E\) be the number of elevators and \(S\) be the number of pending stops in one elevator.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Operation</th><th>Complexity</th></tr></thead>
+        <tbody>
+          <tr><td>Assign elevator</td><td>\(O(E)\)</td></tr>
+          <tr><td>Add requested floor</td><td>\(O(\log S)\)</td></tr>
+          <tr><td>Remove requested floor</td><td>\(O(\log S)\)</td></tr>
+          <tr><td>Find next higher/lower stop</td><td>\(O(\log S)\)</td></tr>
+          <tr><td>Move one floor</td><td>\(O(\log S)\)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>6. Common follow-up interview questions</h2>
+    <details><summary>Q1. Why use TreeSet instead of PriorityQueue?</summary><p>Because an elevator may need to find both the next higher and lower floor. TreeSet provides higher() and lower(), while PriorityQueue only efficiently exposes its highest-priority element.</p></details>
+    <details><summary>Q2. What if all elevators are moving in the opposite direction?</summary><p>Our implementation selects the nearest elevator as a fallback. A more advanced system would calculate the estimated pickup time rather than just distance.</p></details>
+    <details><summary>Q3. How do you prevent duplicate floor requests?</summary><p>TreeSet automatically removes duplicates.</p></details>
+    <details><summary>Q4. What if 10 users request the same elevator simultaneously?</summary><p>Use synchronization around request assignment and elevator state updates, or process requests through a single scheduling thread.</p></details>
+    <details class="implementation-toggle">
+      <summary>Q5. Which design pattern can be used?</summary>
+      <p>The Strategy Pattern is the most useful extension here. Different elevator assignment strategies can be implemented:</p>
+      <pre><code>interface ElevatorSelectionStrategy {
+    Elevator select(
+        List&lt;Elevator&gt; elevators,
+        int floor,
+        Direction direction
+    );
+}</code></pre>
+      <p>You could have NearestElevatorStrategy or MinimumWaitTimeStrategy without modifying the elevator itself.</p>
+    </details>
+
+    <h2>7. Recommended 45-minute interview approach</h2>
+    <ul class="memory">
+      <li><strong>01</strong><span><b>0–5 min</b><br>Clarify requirements and assumptions</span></li>
+      <li><strong>02</strong><span><b>5–10 min</b><br>Define Elevator, ElevatorSystem, Direction</span></li>
+      <li><strong>03</strong><span><b>10–25 min</b><br>Implement requests, stop storage, and movement</span></li>
+      <li><strong>04</strong><span><b>25–35 min</b><br>Implement elevator selection logic</span></li>
+      <li><strong>05</strong><span><b>35–45 min</b><br>Run test cases, explain limitations and extensions</span></li>
+    </ul>
+    <p class="note">Most important concepts to master: TreeSet, elevator direction handling, scheduling algorithms, and the separation between elevator movement and system-level assignment.</p>
+  </main>
+</body>
+</html>
