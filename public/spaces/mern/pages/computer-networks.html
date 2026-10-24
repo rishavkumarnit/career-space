@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Computer Networks — MERN Interview Revision</title>
 <link rel="stylesheet" href="../css/style.css">
+<style>
+  .tls-flow { display: grid; gap: .65rem; margin: 1rem 0; }
+  .tls-step { border: 1px solid #334155; border-radius: .75rem; background: #111827; padding: .85rem 1rem; }
+  .tls-step strong { color: #93c5fd; }
+  .tls-arrow { color: #60a5fa; font-size: 1.25rem; font-weight: 700; line-height: 1; text-align: center; }
+  .tls-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-weight: 700; text-align: center; }
+  .tls-parties span { border-bottom: 1px solid #334155; padding-bottom: .5rem; }
+</style>
 </head>
 <body>
 <header class="site">
@@ -95,7 +103,30 @@
     <p>HTTPS is HTTP carried through TLS. TLS provides <strong>confidentiality</strong> through encryption, <strong>integrity</strong> against undetected modification, and <strong>authentication</strong> through certificates. HTTPS does not make an application itself secure; authorization, input validation, secure cookies, and other controls are still required.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">Q12.</span> How would you troubleshoot a website that is slow or unreachable?</summary><div class="qa-body">
+  <details class="qa"><summary><span class="q-num">Q12.</span> How does SSL/TLS work?</summary><div class="qa-body">
+    <p><strong>SSL</strong> is the old, insecure predecessor of <strong>TLS</strong>. People still say “SSL certificate,” but modern HTTPS uses TLS. TLS authenticates the server, negotiates shared session keys, and then protects application data with fast symmetric encryption.</p>
+
+    <h3>TLS 1.3 handshake flow</h3>
+    <div class="tls-flow" role="img" aria-label="TLS handshake flow between a browser and a server">
+      <div class="tls-parties"><span>Client / browser</span><span>Server</span></div>
+      <div class="tls-step"><strong>1. ClientHello →</strong> Supported TLS versions and cipher suites, a random value, the requested hostname, and the client's ephemeral key share.</div>
+      <div class="tls-arrow" aria-hidden="true">↓</div>
+      <div class="tls-step"><strong>2. ← ServerHello + certificate</strong> The server selects the TLS settings, sends its ephemeral key share and certificate chain, and signs the handshake to prove it owns the certificate's private key.</div>
+      <div class="tls-arrow" aria-hidden="true">↓</div>
+      <div class="tls-step"><strong>3. Certificate validation</strong> The browser checks the hostname, validity period, certificate signatures and chain to a trusted CA, intended key usage, and revocation information when available.</div>
+      <div class="tls-arrow" aria-hidden="true">↓</div>
+      <div class="tls-step"><strong>4. Shared keys</strong> Both sides independently combine the ephemeral key shares using ECDHE and derive identical symmetric session keys. The private key and session keys are never sent across the network.</div>
+      <div class="tls-arrow" aria-hidden="true">↓</div>
+      <div class="tls-step"><strong>5. Finished messages ⇄</strong> Each side verifies that the handshake was not altered and proves it derived the correct keys.</div>
+      <div class="tls-arrow" aria-hidden="true">↓</div>
+      <div class="tls-step"><strong>6. Encrypted HTTP data ⇄</strong> Requests and responses are encrypted and integrity-protected with the symmetric session keys.</div>
+    </div>
+
+    <p><strong>Why use both asymmetric and symmetric cryptography?</strong> Certificate signatures and the key exchange establish identity and shared secrets safely. Symmetric encryption then protects the actual traffic because it is much faster.</p>
+    <p><strong>Forward secrecy:</strong> Ephemeral ECDHE keys mean that stealing the server's long-term private key later does not decrypt previously recorded sessions. A returning client may use session resumption to reduce handshake work while deriving fresh traffic keys.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q-num">Q13.</span> How would you troubleshoot a website that is slow or unreachable?</summary><div class="qa-body">
     <ol><li>Define scope: one user, one region, one endpoint, or everyone.</li><li>Check local connectivity, proxy/VPN settings, and whether the hostname resolves correctly.</li><li>Use <code>ping</code> where permitted, <code>traceroute</code>/<code>tracert</code>, <code>nslookup</code>/<code>dig</code>, and <code>curl -v</code> to isolate DNS, routing, TCP/TLS, and HTTP.</li><li>Check status codes, timing breakdowns, packet loss, latency, firewall rules, load balancer health, and server metrics/logs.</li><li>Compare a known-good client or region and correlate the failure with deployments or configuration changes.</li></ol>
     <p>Do not assume an application bug until the failing layer is identified.</p>
   </div></details>
