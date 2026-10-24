@@ -6,10 +6,11 @@
 <title>Computer Networks — MERN Interview Revision</title>
 <link rel="stylesheet" href="../css/style.css">
 <style>
-  .tls-flow { display: grid; gap: .65rem; margin: 1rem 0; }
-  .tls-step { border: 1px solid #334155; border-radius: .75rem; background: #111827; padding: .85rem 1rem; }
-  .tls-step strong { color: #93c5fd; }
-  .tls-arrow { color: #60a5fa; font-size: 1.25rem; font-weight: 700; line-height: 1; text-align: center; }
+  .ssl-steps { display: grid; gap: 1rem; padding-left: 1.5rem; }
+  .ssl-steps li::marker { color: #818cf8; }
+  .ssl-diagram { margin: 1.5rem 0 0; text-align: center; }
+  .ssl-diagram img { width: 100%; max-width: 900px; height: auto; border-radius: .75rem; }
+  .ssl-diagram figcaption { color: #94a3b8; font-size: .9rem; margin-top: .6rem; }
 </style>
 </head>
 <body>
@@ -102,22 +103,18 @@
   </div></details>
 
   <details class="qa"><summary><span class="q-num">Q12.</span> How does SSL/TLS work?</summary><div class="qa-body">
-    <p><strong>SSL</strong> is the old, insecure predecessor of <strong>TLS</strong>. People still say “SSL certificate,” but modern HTTPS uses TLS. TLS authenticates the server, negotiates shared session keys, and then protects application data with fast symmetric encryption.</p>
+    <ul class="ssl-steps">
+      <li>The browser connects to a web server secured with SSL and requests the server to prove its identity.</li>
+      <li>The web server receives the request and sends back a copy of its SSL certificate along with its public key.</li>
+      <li>The browser receives the certificate and checks its legitimacy by comparing it with a predefined list of trusted CAs. If the browser trusts the certificate, it creates a symmetrical key called the session key, encrypts the key using the server&rsquo;s public key, and sends it back to the server.</li>
+      <li>The web server decrypts the message using its private key, sends an acknowledgement&mdash;that is encrypted using the session key&mdash;back to the browser to start the session.</li>
+      <li>The browser and server then begin the session afterwards, in which all exchanged information is encrypted using the session key.</li>
+    </ul>
 
-    <h3>Simple SSL/TLS flow</h3>
-    <div class="tls-flow" role="img" aria-label="TLS handshake flow between a browser and a server">
-      <div class="tls-step"><strong>1. Browser → Server:</strong> The browser connects to the secure web server and asks it to prove its identity.</div>
-      <div class="tls-arrow" aria-hidden="true">↓</div>
-      <div class="tls-step"><strong>2. Server → Browser:</strong> The server sends its SSL/TLS certificate, public-key information, and proof that it owns the corresponding private key.</div>
-      <div class="tls-arrow" aria-hidden="true">↓</div>
-      <div class="tls-step"><strong>3. Browser validates the certificate:</strong> It checks the hostname, expiry date, certificate signatures, and whether the certificate chains back to a trusted Certificate Authority (CA).</div>
-      <div class="tls-arrow" aria-hidden="true">↓</div>
-      <div class="tls-step"><strong>4. Both create the same session keys:</strong> The browser and server use a secure key exchange—normally ECDHE—to independently derive matching symmetric session keys. The keys themselves are not sent over the network.</div>
-      <div class="tls-arrow" aria-hidden="true">↓</div>
-      <div class="tls-step"><strong>5. Secure session begins:</strong> After confirming the handshake, the browser and server encrypt and integrity-protect all HTTP requests and responses with the session keys.</div>
-    </div>
-
-    <p><strong>Interview note:</strong> Older RSA-based explanations say the browser creates a session key and encrypts it with the server's public key. Modern TLS normally uses ECDHE instead, which also provides forward secrecy. Symmetric encryption is then used for the actual data because it is much faster.</p>
+    <figure class="ssl-diagram">
+      <img src="../assets/ssl-handshake-flow.png" alt="SSL client and server handshake showing Client hello, Server hello, session-key generation, server acknowledgement, and connection establishment">
+      <figcaption>SSL client and server handshake flow</figcaption>
+    </figure>
   </div></details>
 
   <details class="qa"><summary><span class="q-num">Q13.</span> How would you troubleshoot a website that is slow or unreachable?</summary><div class="qa-body">
