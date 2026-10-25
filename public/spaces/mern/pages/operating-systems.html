@@ -186,6 +186,22 @@
       <p>Start with system metrics to identify the saturated resource, then inspect the responsible process and thread, and finally correlate profiles, logs, traces, and dependency timings. Measure before changing resource limits.</p>
     </div>
   </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q15.</span> Explain a page fault, TLB miss, and context switch without conflating them.</summary>
+    <div class="qa-body">
+      <table>
+        <tr><th>Event</th><th>What it means</th><th>What happens next</th></tr>
+        <tr><td>TLB miss</td><td>The CPU's translation cache does not contain the current virtual-page mapping.</td><td>Hardware or the OS performs a page-table walk. If the page-table entry is valid and present, the TLB is updated and execution continues.</td></tr>
+        <tr><td>Page fault</td><td>The current memory access cannot be completed using a valid present mapping, or violates an access rule.</td><td>The CPU traps into the kernel. The OS may load a demanded page, create a mapping, perform copy-on-write, or reject an invalid access.</td></tr>
+        <tr><td>Context switch</td><td>The CPU stops running one thread or process and begins running another.</td><td>The OS saves the old execution state, selects another runnable task, and restores that task's registers, stack pointer, and scheduling state.</td></tr>
+      </table>
+      <p>A <strong>TLB miss is not automatically a page fault</strong>. The required mapping may already exist in the page table and RAM; only the cached translation is missing.</p>
+      <p>A <strong>page fault is not automatically an error</strong>. Demand paging, stack growth, memory-mapped files, and copy-on-write can create expected faults that the kernel resolves. An illegal address or permission violation instead becomes an error such as a segmentation fault.</p>
+      <p>A <strong>context switch is a scheduling event</strong>, not a memory-translation event. A blocking page fault may cause the kernel to context-switch to another runnable task while disk I/O completes, but the page fault and context switch remain different events. A context switch can also happen because a time slice expires, a task blocks on I/O, or a higher-priority task becomes runnable.</p>
+      <p><strong>Example:</strong> a thread accesses a virtual address. A TLB miss triggers a page-table lookup. If the page-table entry says the page is not resident, a page fault enters the kernel. If loading the page must wait for storage, the scheduler may context-switch to another thread. One access can therefore lead to all three events, but each has a different cause and responsibility.</p>
+    </div>
+  </details>
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>
