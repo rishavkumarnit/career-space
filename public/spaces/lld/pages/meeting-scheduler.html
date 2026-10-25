@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLD: Meeting Scheduler System (Java)</title>
+  <meta name="description" content="LLD: Meeting Scheduler System (Java)">
+  <link rel="stylesheet" href="../topic.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Career Space</a>
+    <nav aria-label="Breadcrumb"><a href="../index.html">LLD</a><span>/</span><strong>Meeting Scheduler</strong></nav>
+  </header>
+  <main class="source-response">
+    <h1>LLD: Meeting Scheduler System (Java)</h1>
+    <p class="lead">We'll design a Meeting Scheduler similar to Google Calendar, but keep the implementation simple enough to complete in a 45-minute LLD interview.</p>
+    <p>We'll use a single Java file, in-memory storage, and basic OOP concepts. No Spring Boot, database, or unnecessary design patterns.</p>
+
+    <h2>1. Requirements</h2>
+    <h3>Functional requirements</h3>
+    <ol>
+      <li>Add users to the system.</li><li>Schedule a meeting with a start time, end time, and participants.</li><li>Check whether all participants are available.</li><li>Prevent overlapping meetings for the same participant.</li><li>Cancel an existing meeting.</li><li>View all meetings for a particular user.</li><li>Allow only the meeting organizer to cancel a meeting.</li>
+    </ol>
+    <h3>Assumptions</h3>
+    <ul>
+      <li>All participants must be available for a meeting to be scheduled.</li><li>A user cannot attend two overlapping meetings.</li><li>Meetings use LocalDateTime.</li><li>Meetings are stored in memory using HashMap.</li><li>Email notifications, recurring meetings, and meeting rooms are out of scope initially.</li>
+    </ul>
+
+    <h2>2. Class Design</h2>
+    <div class="scheduler-diagram" role="img" aria-label="MeetingScheduler manages User and Meeting and uses HashMap storage.">
+      <div class="diagram-box"><strong>MeetingScheduler</strong><span>scheduleMeeting() · cancelMeeting() · getUserMeetings()</span></div>
+      <div class="diagram-line"></div>
+      <div class="scheduler-relations">
+        <div class="diagram-box"><strong>User</strong><span>id, name</span></div>
+        <div class="diagram-box"><strong>Meeting</strong><span>id, title<br>start, end<br>organizer, participants</span></div>
+      </div>
+      <div class="diagram-line"></div>
+      <div class="diagram-box"><strong>HashMap Storage</strong><span>Map of meeting IDs to Meeting objects</span></div>
+    </div>
+    <p>We need only three classes:</p>
+    <div class="table-wrap"><table><thead><tr><th>Class</th><th>Responsibility</th></tr></thead><tbody><tr><td>User</td><td>Stores user information</td></tr><tr><td>Meeting</td><td>Stores meeting details</td></tr><tr><td>MeetingScheduler</td><td>Schedules, cancels, and checks availability</td></tr></tbody></table></div>
+
+    <h2>3. Complete Single-File Java Implementation</h2>
+    <p>You can copy this entire code into Main.java and run it.</p>
+    <details class="implementation-toggle"><summary>Complete Single-File Java Implementation</summary><pre><code>import java.time.LocalDateTime;
+import java.util.*;
+
+public class Main {
+
+    // 1. User
+    static class User {
+        int id;
+        String name;
+
+        User(int id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+    }
+
+    // 2. Meeting
+    static class Meeting {
+        int id;
+        String title;
+        LocalDateTime start;
+        LocalDateTime end;
+        User organizer;
+        List&lt;User&gt; participants;
+
+        Meeting(int id, String title,
+                LocalDateTime start, LocalDateTime end,
+                User organizer, List&lt;User&gt; participants) {
+
+            this.id = id;
+            this.title = title;
+            this.start = start;
+            this.end = end;
+            this.organizer = organizer;
+            this.participants = new ArrayList&lt;&gt;(participants);
+        }
+    }
+
+    // 3. Meeting Scheduler
+    static class MeetingScheduler {
+
+        Map&lt;Integer, User&gt; users = new HashMap&lt;&gt;();
+        Map&lt;Integer, Meeting&gt; meetings = new HashMap&lt;&gt;();
+
+        int nextMeetingId = 1;
+
+        void addUser(User user) {
+            users.put(user.id, user);
+        }
+
+        // Check whether user is free
+        boolean isAvailable(int userId,
+                            LocalDateTime start,
+                            LocalDateTime end) {
+
+            for (Meeting meeting : meetings.values()) {
+
+                boolean isParticipant = false;
+
+                for (User user : meeting.participants) {
+                    if (user.id == userId) {
+                        isParticipant = true;
+                        break;
+                    }
+                }
+
+                if (!isParticipant) continue;
+
+                // Two meetings overlap when:
+                // start1 &lt; end2 &amp;&amp; start2 &lt; end1
+                if (start.isBefore(meeting.end)
+                        &amp;&amp; meeting.start.isBefore(end)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Schedule meeting
+        Meeting scheduleMeeting(String title,
+                                LocalDateTime start,
+                                LocalDateTime end,
+                                int organizerId,
+                                List&lt;Integer&gt; participantIds) {
+
+            if (!start.isBefore(end)) {
+                System.out.println("Invalid meeting time");
+                return null;
+            }
+
+            User organizer = users.get(organizerId);
+
+            if (organizer == null) {
+                System.out.println("Organizer not found");
+                return null;
+            }
+
+            // Organizer is also a participant
+            Set&lt;Integer&gt; allIds = new HashSet&lt;&gt;(participantIds);
+            allIds.add(organizerId);
+
+            List&lt;User&gt; participants = new ArrayList&lt;&gt;();
+
+            for (int userId : allIds) {
+
+                User user = users.get(userId);
+
+                if (user == null) {
+                    System.out.println("User not found: " + userId);
+                    return null;
+                }
+
+                if (!isAvailable(userId, start, end)) {
+                    System.out.println(user.name + " is busy");
+                    return null;
+                }
+
+                participants.add(user);
+            }
+
+            Meeting meeting = new Meeting(
+                    nextMeetingId++,
+                    title,
+                    start,
+                    end,
+                    organizer,
+                    participants
+            );
+
+            meetings.put(meeting.id, meeting);
+
+            System.out.println("Meeting scheduled: " + meeting.id);
+            return meeting;
+        }
+
+        // Cancel meeting
+        void cancelMeeting(int meetingId, int userId) {
+
+            Meeting meeting = meetings.get(meetingId);
+
+            if (meeting == null) {
+                System.out.println("Meeting not found");
+                return;
+            }
+
+            if (meeting.organizer.id != userId) {
+                System.out.println("Only organizer can cancel");
+                return;
+            }
+
+            meetings.remove(meetingId);
+            System.out.println("Meeting cancelled");
+        }
+
+        // Get all meetings for a user
+        List&lt;Meeting&gt; getUserMeetings(int userId) {
+
+            List&lt;Meeting&gt; result = new ArrayList&lt;&gt;();
+
+            for (Meeting meeting : meetings.values()) {
+
+                for (User user : meeting.participants) {
+
+                    if (user.id == userId) {
+                        result.add(meeting);
+                        break;
+                    }
+                }
+            }
+
+            result.sort(Comparator.comparing(m -&gt; m.start));
+            return result;
+        }
+    }
+
+    public static void main(String[] args) {
+
+        MeetingScheduler scheduler = new MeetingScheduler();
+
+        scheduler.addUser(new User(1, "Alice"));
+        scheduler.addUser(new User(2, "Bob"));
+        scheduler.addUser(new User(3, "Charlie"));
+
+        LocalDateTime start = LocalDateTime.of(
+                2026, 10, 26, 10, 0);
+
+        LocalDateTime end = LocalDateTime.of(
+                2026, 10, 26, 11, 0);
+
+        // Schedule first meeting
+        Meeting m1 = scheduler.scheduleMeeting(
+                "Team Discussion",
+                start,
+                end,
+                1,
+                Arrays.asList(2, 3)
+        );
+
+        // Overlapping meeting - Bob is busy
+        scheduler.scheduleMeeting(
+                "Project Review",
+                start.plusMinutes(30),
+                end.plusMinutes(30),
+                2,
+                Arrays.asList(3)
+        );
+
+        // View Alice's meetings
+        System.out.println("Alice's meetings:");
+
+        for (Meeting m : scheduler.getUserMeetings(1)) {
+            System.out.println(m.title + " " + m.start);
+        }
+
+        // Cancel first meeting
+        if (m1 != null) {
+            scheduler.cancelMeeting(m1.id, 1);
+        }
+
+        // Now the same slot is available
+        scheduler.scheduleMeeting(
+                "Project Review",
+                start.plusMinutes(30),
+                end.plusMinutes(30),
+                2,
+                Arrays.asList(3)
+        );
+    }
+}</code></pre></details>
+
+    <h2>4. Most Important Logic: Meeting Overlap</h2>
+    <p>This is probably the most important part of the interview.</p>
+    <p>Two meetings overlap when:</p>
+    <pre><code>start1.isBefore(end2) &amp;&amp; start2.isBefore(end1)</code></pre>
+    <p>Consider an existing meeting from 10:00 AM to 11:00 AM.</p>
+    <div class="overlap-checker">
+      <h3>Interactive overlap checker</h3>
+      <div class="time-axis" aria-label="Timeline from 9 AM to 1 PM">
+        <div class="time-ticks"><div class="time-tick">9:00</div><div class="time-tick">10:00</div><div class="time-tick">11:00</div><div class="time-tick">12:00</div><div class="time-tick">13:00</div></div>
+        <span class="meeting-row-label existing-label">Existing meeting</span><div class="meeting-bar existing-bar">10–11</div>
+        <span class="meeting-row-label new-label">New meeting</span><div class="meeting-bar new-bar" id="newMeetingBar"></div>
+      </div>
+      <div class="range-grid">
+        <div class="range-field"><label for="meetingStart">Start: <span id="startValue">10:30</span></label><input id="meetingStart" type="range" min="540" max="765" step="15" value="630"></div>
+        <div class="range-field"><label for="meetingEnd">End: <span id="endValue">11:30</span></label><input id="meetingEnd" type="range" min="555" max="780" step="15" value="690"></div>
+      </div>
+      <p class="overlap-result conflict" id="overlapResult">⊗&nbsp; Conflict: Meeting cannot be scheduled</p>
+      <p class="overlap-hint">Try setting the new meeting to 11:00–12:00. Meetings touching at their boundaries do not overlap.</p>
+    </div>
+    <h3>Why use isBefore() instead of &lt;=?</h3>
+    <p>Suppose:</p><ul><li>Meeting A: 10:00–11:00</li><li>Meeting B: 11:00–12:00</li></ul>
+    <p>These meetings should be allowed because the first meeting ends exactly when the second begins.</p>
+    <p>Using strict comparison handles this correctly.</p>
+
+    <h2>5. Time Complexity</h2>
+    <p>Let:</p><ul><li>M = total number of meetings</li><li>P = maximum participants in a meeting</li><li>K = participants in the new meeting</li></ul>
+    <div class="table-wrap"><table><thead><tr><th>Operation</th><th>Time complexity</th></tr></thead><tbody><tr><td>Add user</td><td>O(1) average</td></tr><tr><td>Check availability</td><td>O(M × P)</td></tr><tr><td>Schedule meeting</td><td>O(K × M × P)</td></tr><tr><td>Cancel meeting</td><td>O(1) average</td></tr><tr><td>Get user meetings</td><td>O(M × P + R log R)</td></tr></tbody></table></div>
+    <p>R is the number of meetings returned for that user, since we sort them.</p><p>This is acceptable for a 45-minute interview. We can optimize it later.</p>
+
+    <h2>6. Important Topics You Should Know</h2>
+    <ul class="memory"><li><strong>01</strong><span><b>Object-Oriented Programming</b><br>Classes, encapsulation, composition, and separation of responsibilities. Understand why scheduling logic belongs in MeetingScheduler rather than Meeting.</span></li><li><strong>02</strong><span><b>Interval Overlap</b><br>Understand the overlapping interval condition, boundary cases, and why half-open intervals [start, end) are useful.</span></li><li><strong>03</strong><span><b>Java Collections</b><br>HashMap, HashSet, ArrayList, Comparator, and their time complexities.</span></li><li><strong>04</strong><span><b>Java Date-Time API</b><br>LocalDateTime, isBefore(), isAfter(), plusMinutes(). For production systems, understand time zones and Instant.</span></li><li><strong>05</strong><span><b>Concurrency</b><br>Two users might schedule conflicting meetings simultaneously. Learn synchronized, locking, and atomic check-and-book operations.</span></li><li><strong>06</strong><span><b>Design Patterns (Optional)</b><br>Strategy Pattern for alternative meeting-slot selection algorithms, and Observer Pattern for notifications.</span></li></ul>
+
+    <h2>7. Common Interview Follow-Up Questions</h2>
+    <p>These are the extensions an interviewer may ask after the basic implementation.</p>
+    <details><summary>1. How would you optimize availability checks?</summary><p>Maintain Map&lt;Integer, List&lt;Meeting&gt;&gt; userMeetings so you only check a user's meetings. Keep each list sorted by start time. For many meetings, use binary search to locate neighboring intervals.</p></details>
+    <details><summary>2. What if two users schedule a meeting simultaneously?</summary></details>
+    <details><summary>3. How would you support meeting rooms?</summary></details>
+    <details><summary>4. How would you reschedule a meeting?</summary></details>
+    <details><summary>5. How would you find common free slots?</summary></details>
+    <details><summary>6. How would you add notifications?</summary></details>
+
+    <h2>8. One Important Improvement for Interviews</h2>
+    <p>Our current implementation uses:</p><pre><code>Map&lt;Integer, Meeting&gt; meetings = new HashMap&lt;&gt;();</code></pre>
+    <p>This requires scanning all meetings for availability.</p><p>An interviewer may ask you to optimize it.</p><p>You can maintain an additional map:</p><pre><code>Map&lt;Integer, List&lt;Meeting&gt;&gt; userMeetings = new HashMap&lt;&gt;();</code></pre>
+    <p>For example:</p><pre><code>userMeetings = {
+    1 -&gt; [Meeting1, Meeting3],
+    2 -&gt; [Meeting1, Meeting2],
+    3 -&gt; [Meeting2]
+}</code></pre>
+    <p>Now, instead of checking every meeting in the system, we only check meetings belonging to that user.</p>
+    <p>The trade-off is that scheduling and cancellation must update both maps consistently.</p>
+    <p class="note">My recommendation for a 45-minute interview: Start with the three-class implementation above. Explain the overlap condition, edge cases, and complexity clearly. Then discuss concurrency and the per-user meeting index as improvements. These demonstrate more understanding than adding unnecessary classes or design patterns.</p>
+  </main>
+  <script>
+    const startInput = document.getElementById('meetingStart');
+    const endInput = document.getElementById('meetingEnd');
+    const startValue = document.getElementById('startValue');
+    const endValue = document.getElementById('endValue');
+    const newMeetingBar = document.getElementById('newMeetingBar');
+    const overlapResult = document.getElementById('overlapResult');
+    const axisStart = 540;
+    const axisEnd = 780;
+    const formatTime = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+    function updateOverlap() {
+      let start = Number(startInput.value);
+      let end = Number(endInput.value);
+      if (start >= end) {
+        if (document.activeElement === startInput) end = Math.min(axisEnd, start + 15);
+        else start = Math.max(axisStart, end - 15);
+        startInput.value = start;
+        endInput.value = end;
+      }
+      startValue.textContent = formatTime(start);
+      endValue.textContent = formatTime(end);
+      newMeetingBar.style.left = `${((start - axisStart) / (axisEnd - axisStart)) * 100}%`;
+      newMeetingBar.style.width = `${((end - start) / (axisEnd - axisStart)) * 100}%`;
+      newMeetingBar.textContent = `${formatTime(start)}–${formatTime(end)}`;
+      const conflict = start < 660 && 600 < end;
+      overlapResult.className = `overlap-result ${conflict ? 'conflict' : 'available'}`;
+      overlapResult.innerHTML = conflict ? '⊗&nbsp; Conflict: Meeting cannot be scheduled' : '✓&nbsp; Available: Meeting can be scheduled';
+    }
+    startInput.addEventListener('input', updateOverlap);
+    endInput.addEventListener('input', updateOverlap);
+    updateOverlap();
+  </script>
+</body>
+</html>
