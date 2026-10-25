@@ -121,6 +121,27 @@
     <ol><li>Define scope: one user, one region, one endpoint, or everyone.</li><li>Check local connectivity, proxy/VPN settings, and whether the hostname resolves correctly.</li><li>Use <code>ping</code> where permitted, <code>traceroute</code>/<code>tracert</code>, <code>nslookup</code>/<code>dig</code>, and <code>curl -v</code> to isolate DNS, routing, TCP/TLS, and HTTP.</li><li>Check status codes, timing breakdowns, packet loss, latency, firewall rules, load balancer health, and server metrics/logs.</li><li>Compare a known-good client or region and correlate the failure with deployments or configuration changes.</li></ol>
     <p>Do not assume an application bug until the failing layer is identified.</p>
   </div></details>
+
+  <details class="qa"><summary><span class="q-num">Q14.</span> Why does TCP need sequence numbers, acknowledgements, and congestion control?</summary><div class="qa-body">
+    <ul><li><strong>Sequence numbers</strong> identify byte positions so the receiver can reorder data, detect gaps and duplicates, and deliver one ordered byte stream to the application.</li><li><strong>Acknowledgements</strong> tell the sender which bytes arrived. Missing acknowledgements and timers help detect loss and trigger retransmission.</li><li><strong>Flow control</strong> uses the receiver's advertised window to stop a fast sender from overwhelming receiver buffers.</li><li><strong>Congestion control</strong> adjusts the sender's in-flight data according to network conditions so competing connections share capacity and overloaded routers are not flooded continuously.</li></ul>
+    <p>Reliability is produced by these mechanisms together; IP itself does not guarantee delivery, ordering, or duplicate suppression. TCP still exposes a byte stream, so the application must define message boundaries.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q-num">Q15.</span> How do DNS caching and TTL behave when an IP address changes?</summary><div class="qa-body">
+    <p>A DNS record's TTL tells recursive resolvers and clients how long they may reuse a cached answer before asking again. When an authoritative record changes, caches holding the previous answer can continue returning the old IP until their cached TTL expires. This is normal cache behavior, not instantaneous global propagation.</p>
+    <p>Before a planned migration, operators often lower the TTL early enough for existing longer-lived entries to expire, keep the old destination available during the transition, update the record, and raise the TTL after traffic has moved. Browser, OS, resolver, proxy, and application caches may each behave differently, and negative answers can also be cached.</p>
+    <p>To diagnose inconsistent results, query the authoritative server and one or more recursive resolvers separately, inspect the returned TTLs, and confirm that both old and new backends are healthy during the migration window.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q-num">Q16.</span> Compare a reverse proxy, load balancer, and CDN.</summary><div class="qa-body">
+    <table><tr><th>Component</th><th>Main role</th><th>Common capabilities</th></tr><tr><td>Reverse proxy</td><td>Accepts requests on behalf of origin servers</td><td>TLS termination, routing, authentication, compression, caching, header rewriting</td></tr><tr><td>Load balancer</td><td>Distributes traffic across healthy backends</td><td>L4 or L7 balancing, health checks, connection draining, affinity, failover</td></tr><tr><td>CDN</td><td>Serves cacheable content from geographically distributed edge locations</td><td>Lower latency, origin offload, edge caching, traffic absorption, often WAF/DDoS protection</td></tr></table>
+    <p>The roles can overlap. A reverse proxy may also load-balance, and a CDN edge is a globally distributed reverse proxy with caching and network services. The useful distinction is the primary placement and purpose: in front of an origin, across backend instances, or close to users worldwide.</p>
+  </div></details>
+
+  <details class="qa"><summary><span class="q-num">Q17.</span> Why might adding bandwidth not solve a latency problem?</summary><div class="qa-body">
+    <p><strong>Bandwidth</strong> is how much data a link can carry per unit time; <strong>latency</strong> is how long one operation takes. More bandwidth reduces transfer time for large payloads or congested links, but it does not remove propagation delay, DNS lookup, TCP/TLS handshakes, queueing, server processing, serialization, or slow dependencies.</p>
+    <p>A small request on a high-bandwidth long-distance link can still be slow because round trips dominate. Diagnose the timing breakdown first: DNS, connect, TLS, time to first byte, content transfer, and application/dependency spans. Use connection reuse, caching, fewer round trips, nearer serving locations, or faster server work when those stages—not link capacity—dominate.</p>
+  </div></details>
 </main>
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>
 </body>

@@ -162,6 +162,30 @@
       <p>Shared memory is fast because processes can access the same region directly, but it needs synchronization. Message passing and sockets provide stronger separation and are easier to distribute across machines, though serialization and data copying add overhead.</p>
     </div>
   </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q13.</span> What happens from the moment a program is launched until it executes?</summary>
+    <div class="qa-body">
+      <ol>
+        <li>The shell, desktop, or parent process requests program creation through an operating-system API.</li>
+        <li>The kernel creates a process identity and virtual address space, records credentials and limits, and allocates process-management structures.</li>
+        <li>The executable loader reads the executable format, maps code and data segments into virtual memory, and maps required shared libraries. Pages are commonly loaded on demand rather than copied into RAM immediately.</li>
+        <li>The runtime prepares the stack, arguments, environment variables, heap, thread-local state, and language-specific initialization.</li>
+        <li>The kernel creates the initial thread, sets its instruction pointer to the program or runtime entry point, and places it in the ready queue.</li>
+        <li>When the scheduler selects it, the CPU restores its execution context and begins running. The runtime eventually calls the application's entry function, such as <code>main</code>.</li>
+      </ol>
+      <p>During execution, ordinary application code runs in user mode. File access, network I/O, memory mapping, and other privileged operations enter the kernel through system calls. Missing executable pages can produce normal demand-page faults that the OS resolves before resuming the instruction.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q14.</span> How would you diagnose high CPU, high memory, and high I/O separately?</summary>
+    <div class="qa-body">
+      <table><tr><th>Symptom</th><th>What to inspect</th><th>Typical causes</th></tr><tr><td>High CPU</td><td>Per-process and per-thread CPU, run queue, profiles, system vs user time</td><td>Busy loops, expensive algorithms, excessive serialization, lock spinning, garbage collection</td></tr><tr><td>High memory</td><td>RSS, virtual memory, heap profile, allocation rate, page faults, swap activity</td><td>Leaks, unbounded caches/queues, large working sets, allocator retention, too many processes</td></tr><tr><td>High I/O</td><td>Disk throughput, IOPS, latency, queue depth, per-process reads/writes, I/O wait</td><td>Large scans, random access, logging, paging, slow storage, missing application/database caches</td></tr></table>
+      <p>If a server is slow while CPU usage is low, check I/O wait, blocked threads, network and database latency, lock contention, connection-pool exhaustion, sleeping/retrying tasks, page faults, and scheduler or container limits. Low CPU does not mean the machine has no bottleneck; it often means work is waiting somewhere else.</p>
+      <p>Start with system metrics to identify the saturated resource, then inspect the responsible process and thread, and finally correlate profiles, logs, traces, and dependency timings. Measure before changing resource limits.</p>
+    </div>
+  </details>
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>

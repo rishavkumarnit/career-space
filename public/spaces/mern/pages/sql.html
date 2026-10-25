@@ -971,6 +971,47 @@ ORDER BY s.store_id, c.day;</code></pre>
     </div>
   </details>
 
+  <details class="qa">
+    <summary><span class="q-num">Q47.</span> Compare Read Committed, Repeatable Read, and Serializable <span class="priority">***</span></summary>
+    <div class="qa-body">
+      <table><tr><th>Isolation level</th><th>High-level guarantee</th><th>Trade-off</th></tr><tr><td>Read Committed</td><td>Each statement reads committed data; dirty reads are prevented, but repeating a query may see newer committed rows or values.</td><td>Good concurrency, but application logic must tolerate non-repeatable reads and possible phantoms.</td></tr><tr><td>Repeatable Read</td><td>Rows read during the transaction remain stable according to the database's implementation, often using a transaction snapshot.</td><td>Stronger consistency with more version retention or locking; phantom and write-skew behavior is database-specific.</td></tr><tr><td>Serializable</td><td>The result is equivalent to some serial ordering of the committed transactions.</td><td>Strongest isolation, but transactions may block or be aborted and must be retried.</td></tr></table>
+      <p>Isolation names do not guarantee identical behavior across engines. For example, PostgreSQL Repeatable Read uses snapshot isolation and can still permit write skew, while other databases use different locking or MVCC rules. Always check the target database's documentation and test the actual invariant.</p>
+      <p>Choose based on the operation. A simple read may be fine under Read Committed; a multi-step decision based on a stable snapshot may need Repeatable Read; a critical cross-row invariant may require Serializable, explicit locking, or a database constraint.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q48.</span> Design users and orders tables with keys and constraints <span class="priority">***</span></summary>
+    <div class="qa-body">
+      <pre><code>CREATE TABLE users (
+  user_id       bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email         varchar(320) NOT NULL UNIQUE,
+  display_name  varchar(120) NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE orders (
+  order_id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id       bigint NOT NULL,
+  status        varchar(20) NOT NULL,
+  total_amount  numeric(12, 2) NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+
+  CONSTRAINT fk_orders_user
+    FOREIGN KEY (user_id) REFERENCES users(user_id),
+  CONSTRAINT chk_orders_amount
+    CHECK (total_amount &gt;= 0),
+  CONSTRAINT chk_orders_status
+    CHECK (status IN ('PENDING', 'PAID', 'SHIPPED', 'CANCELLED'))
+);
+
+CREATE INDEX idx_orders_user_created
+ON orders (user_id, created_at DESC);</code></pre>
+      <p>The primary keys identify rows, the foreign key prevents orders from referencing a missing user, <code>NOT NULL</code> protects required attributes, <code>UNIQUE</code> enforces email uniqueness, and <code>CHECK</code> constraints protect domain rules. The composite index supports “recent orders for one user.”</p>
+      <p>Deletion behavior must be deliberate: use <code>RESTRICT</code> when order history must remain, soft-delete/anonymize a user where retention rules require it, or use <code>CASCADE</code> only when child rows genuinely have no independent lifecycle. Store order line items in a separate table rather than repeating product columns in <code>orders</code>.</p>
+    </div>
+  </details>
+
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>

@@ -267,7 +267,7 @@ Map&lt;String, Long&gt; frequency = words.stream()
   </ol></div></details>
 
   <details class="qa"><summary><span class="q-num">4.</span> Multithreading and Concurrency</summary><div class="qa-body"><ul>
-    <li>Process vs thread?</li><li>How do you create a thread in Java?</li><li><code>Runnable</code> vs <code>Callable</code>?</li><li>What is <code>ExecutorService</code>?</li><li>What is synchronization?</li><li>What is a race condition?</li><li>What is deadlock, and how can you prevent it?</li><li><code>synchronized</code> vs <code>volatile</code>?</li><li>What is <code>ConcurrentHashMap</code>?</li><li>How would you execute multiple tasks concurrently?</li><li>What happens if multiple threads modify the same resource?</li>
+    <li>Process vs thread?</li><li>How do you create a thread in Java?</li><li><code>Runnable</code> vs <code>Callable</code>?</li><li>What is <code>ExecutorService</code>?</li><li>What is synchronization?</li><li>What is a race condition?</li><li>What is deadlock, and how can you prevent it?</li><li><code>synchronized</code> vs <code>volatile</code>?</li><li>What is <code>ConcurrentHashMap</code>?</li><li>How would you execute multiple tasks concurrently?</li><li>What happens if multiple threads modify the same resource?</li><li>What is the difference between concurrency and parallelism?</li><li>Why should a condition variable be used with a predicate loop?</li><li>How would you design a bounded producer-consumer queue and its shutdown behavior?</li>
   </ul><h3>Answers</h3><ol>
     <li><p><strong>Process vs thread:</strong> a process is an independently running program with its own virtual address space, resources, and isolation boundary. A thread is an execution path inside a process; threads share the heap and open resources but each has its own stack, program counter, and local variables.</p><p>Creating or switching processes is generally heavier than working with threads. Threads communicate cheaply through shared memory, but that shared memory creates visibility, race-condition, and synchronization problems. A failure in one process is better isolated, whereas an unhandled fatal error in one thread can terminate the process.</p></li>
     <li><p><strong>Creating work in Java:</strong> implement <code>Runnable</code>, supply a lambda, or use <code>Callable</code>, then submit it to an executor. Extending <code>Thread</code> and calling <code>start()</code> also creates a thread, but couples the task to its execution mechanism.</p><pre><code>Runnable task = () -&gt; System.out.println(Thread.currentThread().getName());
@@ -304,6 +304,24 @@ ProductView view = stock.thenCombine(price, ProductView::new)
     .orTimeout(2, TimeUnit.SECONDS)
     .join();</code></pre><p>Do not automatically use the common pool for blocking production I/O. Supply a dedicated, measured executor; handle exceptions with <code>exceptionally</code>/<code>handle</code>; propagate cancellation and tracing context; and avoid blocking <code>join()</code> inside the same saturated pool.</p></li>
     <li><p><strong>Multiple threads modifying one resource:</strong> without coordination, updates can be lost, stale values can be observed, and multi-field invariants can become invalid. Collection internals can also be corrupted when a non-thread-safe implementation is mutated concurrently.</p><p>First try to eliminate shared mutable state through immutable objects, per-request state, message passing, or ownership by one thread. Otherwise select the narrowest correct mechanism: an atomic class for one variable, a concurrent collection for atomic map operations, a lock for a multi-step in-memory invariant, or an optimistic/pessimistic database lock and unique constraint for shared persistent data. Thread safety must cover the complete business operation—not only individual getter and setter calls.</p></li>
+    <li><p><strong>Concurrency vs parallelism:</strong> concurrency means multiple tasks make progress during overlapping periods, possibly by interleaving on one CPU core. Parallelism means tasks execute at the same instant on different cores. A Java application can be concurrent without being parallel, while a thread pool may provide both when workers run on multiple cores.</p><p>Concurrency is a design property about coordinating independent work; parallelism is an execution property used to speed up suitable work. Adding threads to CPU-bound work beyond available cores usually increases context switching rather than throughput.</p></li>
+    <li><p><strong>Condition variables and predicate loops:</strong> a condition lets a thread release a lock and wait until shared state may have changed. The thread must test the actual predicate in a loop because wake-ups can be spurious, several waiters may compete, and another thread may consume or change the state before the awakened thread reacquires the lock.</p><pre><code>lock.lock();
+try {
+    while (queue.isEmpty() &amp;&amp; !closed) {
+        notEmpty.await();
+    }
+    if (queue.isEmpty() &amp;&amp; closed) return null;
+    return queue.removeFirst();
+} finally {
+    lock.unlock();
+}</code></pre><p><code>signal()</code> means “the condition may now be true,” not “the waiting thread may proceed without checking.”</p></li>
+    <li><p><strong>Bounded producer-consumer queue:</strong> producers add work until capacity is reached; consumers remove work. A bounded queue prevents unbounded memory growth and creates backpressure. Java's <code>ArrayBlockingQueue</code> or <code>LinkedBlockingQueue</code> already implements the core coordination.</p><pre><code>BlockingQueue&lt;Job&gt; queue = new ArrayBlockingQueue&lt;&gt;(100);
+
+// producer: blocks while full
+queue.put(job);
+
+// consumer: blocks while empty
+Job next = queue.take();</code></pre><p>Shutdown must be part of the design. Options include a poison-pill item per consumer, a shared closed flag plus interruption/signalling, or executor shutdown with task cancellation. Define whether queued work drains, whether producers are rejected after closure, and how blocked producers/consumers wake. Preserve interruption and make shutdown idempotent.</p></li>
   </ol>
   <h3>Executor example</h3>
   <pre><code>ExecutorService pool = Executors.newFixedThreadPool(4);

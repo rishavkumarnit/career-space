@@ -1408,6 +1408,177 @@ async def fetch_report(report_id):
       </details>
 
       <details class="qa">
+        <summary>What are iterables, iterators, and generators in Python?</summary>
+        <div class="body">
+          <div class="ans">
+            <p>An <b>iterable</b> is an object that can produce an iterator, normally through <code>__iter__()</code>. Lists, tuples, dictionaries, sets, strings, and file objects are iterable. An <b>iterator</b> represents a traversal state: <code>iter(obj)</code> returns it, <code>next(iterator)</code> asks for the next value, and exhaustion raises <code>StopIteration</code>.</p>
+            <p>A <b>generator</b> is a convenient iterator created by a function containing <code>yield</code> or by a generator expression. It preserves local state between values and computes lazily instead of materializing the entire sequence.</p>
+            <pre><code>def countdown(start):
+    while start &gt; 0:
+        yield start
+        start -= 1
+
+values = countdown(3)  # generator and iterator
+print(next(values))     # 3
+print(list(values))     # [2, 1]</code></pre>
+            <p>An iterator is single-pass unless it explicitly resets itself. An iterable such as a list can usually create a fresh iterator for every loop. Laziness reduces memory use, but exceptions can occur later during consumption rather than when the generator is created.</p>
+          </div>
+          <div class="why"><b>Interview-ready version:</b> An iterable can create an iterator; an iterator produces one value at a time and tracks traversal state; a generator is a concise lazy iterator built with <code>yield</code>.</div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>What is the difference between shallow copy and deep copy in Python?</summary>
+        <div class="body">
+          <div class="ans">
+            <p>A <b>shallow copy</b> creates a new outer container but keeps references to the same nested objects. A <b>deep copy</b> recursively copies nested objects so changes to copied mutable children do not affect the original.</p>
+            <pre><code>import copy
+
+original = [[1, 2], [3, 4]]
+shallow = copy.copy(original)
+deep = copy.deepcopy(original)
+
+shallow[0].append(99)
+print(original)  # [[1, 2, 99], [3, 4]]
+
+deep[1].append(88)
+print(original)  # unchanged by the deep-copy mutation</code></pre>
+            <p>Deep copying can be expensive and is not always meaningful for files, sockets, database connections, locks, or objects that intentionally share identity. Prefer immutable data or an explicit application-specific copy when only selected fields should be duplicated.</p>
+          </div>
+          <div class="why"><b>Interview-ready version:</b> A shallow copy duplicates only the outer object; a deep copy recursively duplicates nested mutable state.</div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>Write a function that returns the first non-repeating character in a string.</summary>
+        <div class="body">
+          <div class="ans">
+            <pre><code>from collections import Counter
+
+def first_non_repeating(text: str) -&gt; str | None:
+    counts = Counter(text)
+    return next((char for char in text if counts[char] == 1), None)
+
+print(first_non_repeating("swiss"))  # w</code></pre>
+            <p>The first pass counts every character and the second preserves the string's original order while finding the first count of one. Time complexity is <code>O(n)</code> and additional space is <code>O(k)</code>, where <code>k</code> is the number of distinct characters.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>Write a generator that yields lines from a file while skipping blank lines.</summary>
+        <div class="body">
+          <div class="ans">
+            <pre><code>from collections.abc import Iterator
+from pathlib import Path
+
+def non_blank_lines(path: Path) -&gt; Iterator[str]:
+    with path.open("r", encoding="utf-8") as file:
+        for line in file:
+            cleaned = line.strip()
+            if cleaned:
+                yield cleaned</code></pre>
+            <p>The file remains open while the generator is being consumed and closes when iteration finishes or the generator is closed. The implementation streams one line at a time, so memory usage does not grow with the size of the file.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>How would you implement a stack and a queue using Python collections?</summary>
+        <div class="body">
+          <div class="ans">
+            <pre><code>from collections import deque
+
+# Stack: last in, first out
+stack = []
+stack.append("a")
+stack.append("b")
+top = stack.pop()          # "b"
+
+# Queue: first in, first out
+queue = deque()
+queue.append("a")
+queue.append("b")
+front = queue.popleft()    # "a"</code></pre>
+            <p>A list provides amortized <code>O(1)</code> append and <code>O(1)</code> pop from the end, so it is a good stack. Removing from the front of a list is <code>O(n)</code> because remaining elements shift; <code>deque.popleft()</code> is <code>O(1)</code> and is therefore the better queue operation.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>Count word frequencies in a string while ignoring case and punctuation.</summary>
+        <div class="body">
+          <div class="ans">
+            <pre><code>import re
+from collections import Counter
+
+def word_frequencies(text: str) -&gt; Counter[str]:
+    words = re.findall(r"[\w']+", text.casefold())
+    return Counter(words)
+
+print(word_frequencies("Hello, hello world!"))
+# Counter({'hello': 2, 'world': 1})</code></pre>
+            <p><code>casefold()</code> is stronger than <code>lower()</code> for case-insensitive Unicode comparison. The exact tokenization rule is a product decision: hyphens, apostrophes, numbers, and non-Latin text may require a more specialized tokenizer. For <code>n</code> input characters, the expected time and result storage are both linear in the processed input and distinct words.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>Merge two sorted lists in O(n + m) time.</summary>
+        <div class="body">
+          <div class="ans">
+            <pre><code>def merge_sorted(left: list[int], right: list[int]) -&gt; list[int]:
+    merged = []
+    i = j = 0
+
+    while i &lt; len(left) and j &lt; len(right):
+        if left[i] &lt;= right[j]:
+            merged.append(left[i])
+            i += 1
+        else:
+            merged.append(right[j])
+            j += 1
+
+    merged.extend(left[i:])
+    merged.extend(right[j:])
+    return merged</code></pre>
+            <p>Each pointer moves only forward, so every element is visited once: time is <code>O(n + m)</code>. The returned list uses <code>O(n + m)</code> additional space. The <code>&lt;=</code> choice preserves stable ordering by taking an equal value from the left input first.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>How would you implement an LRU cache in Python, and what is its complexity?</summary>
+        <div class="body">
+          <div class="ans">
+            <p>An LRU cache needs a hash map for <code>O(1)</code> key lookup and an ordering structure that can move a key to the most-recent position and evict the least-recent key in <code>O(1)</code>. <code>OrderedDict</code> provides both operations:</p>
+            <pre><code>from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity: int):
+        if capacity &lt;= 0:
+            raise ValueError("capacity must be positive")
+        self.capacity = capacity
+        self.items = OrderedDict()
+
+    def get(self, key):
+        if key not in self.items:
+            return None
+        self.items.move_to_end(key)
+        return self.items[key]
+
+    def put(self, key, value):
+        if key in self.items:
+            self.items.move_to_end(key)
+        self.items[key] = value
+        if len(self.items) &gt; self.capacity:
+            self.items.popitem(last=False)</code></pre>
+            <p>Average <code>get</code> and <code>put</code> are <code>O(1)</code>, and storage is <code>O(capacity)</code>. For a reusable function cache, <code>functools.lru_cache</code> or <code>functools.cache</code> is usually preferable to a custom implementation.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="qa">
         <summary>What is FastAPI, and why would you use it?</summary>
         <div class="body">
           <div class="ans"><p><b>FastAPI</b> is a modern Python web framework for building APIs. It uses standard Python type hints to validate request data, serialize responses, generate OpenAPI documentation, and provide interactive API documentation through Swagger UI.</p><p>It is a good fit for services that expose ML or GenAI workflows because it supports asynchronous endpoints, integrates naturally with Pydantic models, and makes request/response contracts explicit.</p></div>
