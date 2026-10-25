@@ -1090,6 +1090,93 @@ Idempotency-Key: d941...</code></pre>
     <p><strong>Tradeoff:</strong> self-contained requests may repeat headers and require token validation or state lookups. That overhead buys loose coupling between requests and instances. WebSockets can maintain a stateful connection for real-time transport while the underlying business commands still carry user and resource identity explicitly.</p>
   </div></details>
 
+  <details class="qa"><summary><span class="q-num">20.</span> What is ExecutorService in Java, and how does it work?</summary><div class="qa-body">
+    <p><code>ExecutorService</code> is a high-level concurrency API from <code>java.util.concurrent</code> that separates <strong>task submission</strong> from <strong>thread creation and management</strong>. Instead of manually creating a new <code>Thread</code> for every unit of work, the application submits <code>Runnable</code> or <code>Callable</code> tasks to an executor that manages reusable worker threads.</p>
+
+    <h3>Internal working</h3>
+    <ol>
+      <li>The application submits a task using <code>execute()</code>, <code>submit()</code>, <code>invokeAll()</code>, or <code>invokeAny()</code>.</li>
+      <li>The executor accepts the task and either assigns it to an available worker thread or places it in a work queue.</li>
+      <li>A worker thread takes a task from the queue and runs it.</li>
+      <li>After finishing, the worker is reused for another task instead of being destroyed.</li>
+      <li>If the executor cannot accept more work, its rejection policy decides what happens.</li>
+    </ol>
+    <p>The commonly used implementation is <code>ThreadPoolExecutor</code>. Its important configuration values are:</p>
+    <ul>
+      <li><strong>corePoolSize:</strong> number of worker threads normally kept in the pool.</li>
+      <li><strong>maximumPoolSize:</strong> maximum number of worker threads allowed.</li>
+      <li><strong>workQueue:</strong> stores waiting tasks when workers are busy.</li>
+      <li><strong>keepAliveTime:</strong> how long excess idle threads may remain alive.</li>
+      <li><strong>ThreadFactory:</strong> controls thread names, priorities, and uncaught-exception handling.</li>
+      <li><strong>RejectedExecutionHandler:</strong> handles tasks that cannot be accepted.</li>
+    </ul>
+
+    <h3>Basic example</h3>
+    <pre><code>ExecutorService executor = Executors.newFixedThreadPool(3);
+
+try {
+    Future&lt;Integer&gt; future = executor.submit(() -&gt; {
+        System.out.println(Thread.currentThread().getName());
+        return 20 + 22;
+    });
+
+    Integer result = future.get(); // waits for completion
+    System.out.println(result);     // 42
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+} catch (ExecutionException e) {
+    System.out.println("Task failed: " + e.getCause());
+} finally {
+    executor.shutdown();
+}</code></pre>
+
+    <h3><code>execute()</code> vs <code>submit()</code></h3>
+    <div class="table-wrap"><table><thead><tr><th>Method</th><th>Task</th><th>Return value</th><th>Exception behavior</th></tr></thead><tbody>
+      <tr><td><code>execute()</code></td><td><code>Runnable</code></td><td>Nothing</td><td>An uncaught task exception reaches the worker thread's uncaught-exception handler.</td></tr>
+      <tr><td><code>submit()</code></td><td><code>Runnable</code> or <code>Callable</code></td><td><code>Future</code></td><td>The exception is captured and rethrown as the cause of <code>ExecutionException</code> when <code>Future.get()</code> is called.</td></tr>
+    </tbody></table></div>
+
+    <h3>Executor shutdown</h3>
+    <ul>
+      <li><code>shutdown()</code> stops accepting new tasks but allows submitted tasks to finish.</li>
+      <li><code>shutdownNow()</code> attempts to interrupt running tasks and returns tasks that never started. It is a best-effort operation because tasks must respond to interruption.</li>
+      <li><code>awaitTermination()</code> waits for shutdown to complete for a limited time.</li>
+    </ul>
+    <pre><code>executor.shutdown();
+try {
+    if (!executor.awaitTermination(30, TimeUnit.SECONDS)) {
+        executor.shutdownNow();
+    }
+} catch (InterruptedException e) {
+    executor.shutdownNow();
+    Thread.currentThread().interrupt();
+}</code></pre>
+
+    <h3>Choosing and configuring a pool</h3>
+    <p>For CPU-bound work, a pool near the number of available processors is a reasonable starting point. I/O-bound work can use more threads because many tasks spend time waiting, but the correct size must be measured against latency, memory, connection-pool capacity, and downstream limits.</p>
+    <p>Convenience factories such as <code>newFixedThreadPool()</code> use an unbounded queue, and <code>newCachedThreadPool()</code> can create a large number of threads. Under heavy load, those defaults can cause memory growth or resource exhaustion. Production services often create a bounded <code>ThreadPoolExecutor</code> explicitly:</p>
+    <pre><code>ExecutorService executor = new ThreadPoolExecutor(
+        4,
+        8,
+        60,
+        TimeUnit.SECONDS,
+        new ArrayBlockingQueue&lt;&gt;(100),
+        new ThreadPoolExecutor.CallerRunsPolicy()
+);</code></pre>
+    <p><code>CallerRunsPolicy</code> runs a rejected task on the submitting thread, slowing the producer and providing simple backpressure. Other policies can abort, discard the newest rejected task, or discard the oldest queued task. The correct policy depends on whether work may be safely dropped.</p>
+
+    <h3>Common interview pitfalls</h3>
+    <ul>
+      <li>Forgetting to shut down the executor can keep non-daemon worker threads alive and prevent the JVM from exiting.</li>
+      <li>Calling <code>Future.get()</code> immediately after every submission can serialize work and remove the benefit of concurrency.</li>
+      <li>Using an unbounded queue hides overload until memory or latency becomes a problem.</li>
+      <li>Ignoring interruption prevents graceful cancellation and shutdown.</li>
+      <li>Tasks must still be thread-safe when they access shared mutable state.</li>
+      <li>A large executor cannot compensate for a smaller database or HTTP connection pool; it can instead create more blocked threads.</li>
+    </ul>
+    <p><strong>Interview summary:</strong> <code>ExecutorService</code> manages task execution and thread reuse. Explain the task queue, worker pool, <code>Future</code>, shutdown lifecycle, bounded queues, rejection policies, and pool sizing rather than describing it only as “a way to create threads.”</p>
+  </div></details>
+
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>
