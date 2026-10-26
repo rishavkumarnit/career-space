@@ -73,6 +73,39 @@
       <p><strong>Likely follow-up:</strong> I would add fixtures covering the same user/course/version in several cohorts, assert totals per composite identity, validate BSON types before aggregation, compare a sample of batch results with source records, and monitor impossible counts such as completed items exceeding total items.</p>
     </div>
   </details>
+
+  <details class="qa">
+    <summary><span class="q-num">3.</span> What major features and responsibilities did you own at ANNAM.AI?</summary>
+    <div class="qa-body">
+      <p><strong>Interview answer:</strong> “At ANNAM.AI, I worked on backend features that improved accountability, automated question management, supported the Agri team, and gave administrators better control over users in their hierarchy.</p>
+
+      <ol>
+        <li>
+          <strong>Audit logging for reviewers and administrators:</strong> I added an audit-logging system to track important actions performed by reviewers and admins. The logs captured who performed an action and what changed, making administrative activity traceable and easier to investigate.
+        </li>
+        <li>
+          <strong>Critical question status through cron jobs:</strong> I introduced a new <code>CRITICAL</code> status for questions and added scheduled cron-job processing to identify and update questions that met the critical criteria. This automated a process that otherwise required repeated manual monitoring.
+        </li>
+        <li>
+          <strong>Agri-team dashboards:</strong> I added and maintained dashboards used by the Agri team. This involved keeping the displayed operational data useful and reliable as requirements evolved.
+        </li>
+        <li>
+          <strong>Hierarchical user-management module:</strong> I developed a module that lets authorized users manage people reporting under them. They can activate or deactivate accounts and change passwords. Access and ownership follow a <strong>state → district → node</strong> hierarchy so users manage only the appropriate part of the organization.
+        </li>
+      </ol>
+
+      <p>These tasks required me to think beyond individual APIs. I had to consider authorization boundaries, traceability, scheduled background processing, hierarchical data access, and the operational needs of the teams using the system.”</p>
+
+      <div class="table-wrap"><table><thead><tr><th>Responsibility</th><th>What to emphasize in the interview</th></tr></thead><tbody>
+        <tr><td>Audit logging</td><td>Accountability, actor tracking, change history, and investigation support.</td></tr>
+        <tr><td>Critical-status automation</td><td>Cron scheduling, safe repeat execution, status rules, and monitoring.</td></tr>
+        <tr><td>Agri dashboards</td><td>Understanding stakeholder requirements and maintaining reliable operational views.</td></tr>
+        <tr><td>User hierarchy</td><td>Role-based authorization and scoped management across state, district, and node levels.</td></tr>
+      </tbody></table></div>
+
+      <p><strong>Likely follow-up:</strong> For audit logging, I would discuss which actions and before/after values were recorded and how sensitive data was protected. For the cron job, I would explain idempotency, retries, and how duplicate processing was prevented. For hierarchical user management, I would explain how authorization was enforced server-side rather than relying only on the UI.</p>
+    </div>
+  </details>
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>
