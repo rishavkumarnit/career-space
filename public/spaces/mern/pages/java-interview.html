@@ -491,38 +491,7 @@ public void placeOrder(CreateOrder command) throws PaymentException {
   <p>Spring normally applies transactions through a proxy. A call from one method to another method on the same object bypasses that proxy, so the inner <code>@Transactional</code> may not take effect. Keep transactional methods public, call them through another injected bean, and avoid slow remote calls while holding database locks.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">10.</span> SQL and Database</summary><div class="qa-body"><ul>
-    <li>Primary key vs foreign key?</li><li><code>INNER JOIN</code> vs <code>LEFT JOIN</code>?</li><li><code>WHERE</code> vs <code>HAVING</code>?</li><li><code>GROUP BY</code> vs <code>ORDER BY</code>?</li><li>What is normalization?</li><li>What is denormalization?</li><li>What is an index?</li><li>How does an index improve query performance?</li><li>Clustered vs non-clustered index?</li><li>What is a composite index?</li><li>What is a database transaction?</li><li>What is a database deadlock?</li><li>How would you identify a slow query?</li><li>What is <code>EXPLAIN</code> used for?</li><li>Write a query to find duplicate records.</li><li>Write a query to find the second-highest salary.</li><li>Write a query using a window function.</li>
-  </ul><h3>Answers</h3><ol>
-    <li><strong>Primary vs foreign key:</strong> A primary key uniquely and permanently identifies a row and is implicitly unique and non-null. A foreign key references a candidate key in another or the same table and prevents orphaned relationships. For example, <code>orders.customer_id</code> references <code>customers.id</code>; choose deliberate delete behavior such as restrict, set null, or cascade rather than leaving it ambiguous.</li>
-    <li><strong><code>INNER JOIN</code> vs <code>LEFT JOIN</code>:</strong> An inner join returns only rows having a match on both sides. A left join retains every left-side row and fills right-side columns with null when no match exists. Put a filter on the right table in the <code>WHERE</code> clause carefully because it can accidentally turn a left join into inner-join behavior; place match-specific conditions in <code>ON</code> when unmatched left rows must remain.</li>
-    <li><strong><code>WHERE</code> vs <code>HAVING</code>:</strong> <code>WHERE</code> removes individual rows before grouping and should handle ordinary predicates so less data reaches aggregation. <code>HAVING</code> filters completed groups, commonly using aggregate expressions: <code>GROUP BY department HAVING COUNT(*) &gt; 10</code>. Using <code>HAVING</code> for a nonaggregate predicate can be less clear and sometimes less efficient.</li>
-    <li><strong><code>GROUP BY</code> vs <code>ORDER BY</code>:</strong> <code>GROUP BY</code> combines rows sharing key values so aggregate functions can return one result per group. <code>ORDER BY</code> sorts the final rows and does not aggregate them. SQL does not promise result order without an explicit <code>ORDER BY</code>, even if a grouping or index appears to return sorted output.</li>
-    <li><strong>Normalization:</strong> Normalization separates facts to reduce duplication and update anomalies. 1NF uses atomic values, 2NF removes partial dependency on a composite key, and 3NF removes transitive dependency on non-key attributes. For example, store customer contact data once in <code>customer</code> rather than repeating it in every order, while preserving historical order snapshots deliberately where required.</li>
-    <li><strong>Denormalization:</strong> Denormalization intentionally duplicates or precomputes data for a measured read requirement—for example, a materialized sales summary or customer name snapshot on an invoice. It improves some reads but adds write amplification and consistency rules. State which copy is authoritative and update derived copies through a transaction, event, refresh process, or reconciliation.</li>
-    <li><strong>Index:</strong> An index is a separate search structure, commonly a B-tree, containing indexed keys and row locators or included data. It can enforce uniqueness and support selective predicates, joins, ranges, and ordering. It is not free: indexes consume memory/storage and every insert, update, and delete may need to maintain them.</li>
-    <li><strong>How indexes help:</strong> Rather than scanning every table row, the engine can navigate the index to a small key range and fetch only qualifying rows. A covering index may satisfy the query without visiting the table. Benefits depend on selectivity, column order, statistics, and expressions; wrapping an indexed column in a function or using a leading wildcard may prevent an efficient lookup.</li>
-    <li><strong>Clustered vs non-clustered:</strong> In engines with clustered storage, the clustered key determines the physical/primary row organization, so only one such order exists. A non-clustered/secondary index stores its own ordered keys and a locator to the base row. PostgreSQL, MySQL/InnoDB, and SQL Server use different terminology and implementation details, so explain the concept and identify the database in an interview.</li>
-    <li><strong>Composite index:</strong> A multi-column index such as <code>(customer_id, created_at DESC)</code> is useful for recent orders of one customer. Its leftmost prefix usually supports <code>customer_id</code> alone but not an arbitrary query filtering only <code>created_at</code>. Choose equality columns first, then range/order columns based on real query patterns, and verify with the execution plan.</li>
-    <li><strong>Database transaction:</strong> It provides an all-or-nothing boundary and isolation from concurrent work. A transfer should update both account rows and append ledger entries in the same transaction, with constraints preventing invalid balances. Commit makes changes durable; rollback removes uncommitted work, but neither automatically coordinates an already completed external API call.</li>
-    <li><strong>Deadlock:</strong> A deadlock forms when transactions wait in a cycle—for example, A locks account 1 then requests 2 while B locks 2 then requests 1. The database detects the cycle and aborts a victim. Prevent it by locking resources in a consistent order, keeping transactions short, indexing updates correctly, and safely retrying the full idempotent transaction.</li>
-    <li><strong>Finding a slow query:</strong> Start with APM and slow-query logs to identify the exact SQL, parameters, call count, p95/p99 time, rows returned, and lock or I/O waits. Reproduce against production-like volume, inspect the actual plan, and check missing/stale statistics, N+1 calls, blocking, pool saturation, and result size. Optimize the measured bottleneck and compare the same metrics afterward.</li>
-    <li><strong><code>EXPLAIN</code>:</strong> It displays the optimizer's estimated scan, join, sort, and aggregation plan. <code>EXPLAIN ANALYZE</code> actually runs the statement and reports actual rows and timings, so use it cautiously for writes or expensive production queries. Large gaps between estimated and actual row counts suggest statistics or data-distribution problems; repeated loops often reveal N+1-like nested work.</li>
-    <li><strong>Duplicates:</strong> <code>SELECT email, COUNT(*) AS occurrences FROM users GROUP BY email HAVING COUNT(*) &gt; 1;</code>. To retrieve full duplicate rows, place the grouped keys in a CTE and join back to <code>users</code>. After cleanup, add a unique constraint if duplicates are invalid so application races cannot recreate them.</li>
-    <li><strong>Second-highest salary:</strong> <code>SELECT MAX(salary) FROM employee WHERE salary &lt; (SELECT MAX(salary) FROM employee);</code> returns the second distinct value. A scalable alternative is <code>DENSE_RANK() OVER (ORDER BY salary DESC)</code> and filter rank 2; <code>DENSE_RANK</code> handles ties, whereas <code>ROW_NUMBER</code> ranks individual rows.</li>
-    <li><strong>Window function:</strong> <code>SELECT id, department, salary, DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS dept_rank FROM employee;</code> ranks salaries independently inside each department without collapsing rows. Unlike <code>GROUP BY</code>, window functions retain each detail row and add analytics such as ranks, running totals, or previous-row comparisons.</li>
-  </ol>
-  <h3>Slow-query investigation flow</h3>
-  <ol>
-    <li>Capture the exact SQL, bind values, frequency, p95/p99 latency, and wait time.</li>
-    <li>Run <code>EXPLAIN (ANALYZE, BUFFERS)</code> with production-like data and inspect actual versus estimated rows.</li>
-    <li>Check sequential scans, join algorithms, sorts spilling to disk, lock waits, N+1 calls, and connection-pool saturation.</li>
-    <li>Add or adjust an index only when it matches the filter/join/order pattern; then rerun the plan and load test.</li>
-  </ol>
-  <p>For a composite B-tree index such as <code>(customer_id, created_at)</code>, queries beginning with <code>customer_id</code> generally benefit from the leftmost-prefix rule. Every index consumes storage and makes writes more expensive.</p>
-  </div></details>
-
-  <details class="qa"><summary><span class="q-num">11.</span> Redis and Caching</summary><div class="qa-body"><ul>
+  <details class="qa"><summary><span class="q-num">10.</span> Redis and Caching</summary><div class="qa-body"><ul>
     <li>What is Redis?</li><li>Why would you use Redis in a backend application?</li><li>Redis vs database?</li><li>What is caching?</li><li>Explain the cache-aside strategy.</li><li>What is TTL?</li><li>What happens when cached data becomes stale?</li><li>Where would you use Redis in a payment or backend system?</li>
   </ul><h3>Answers</h3><ol>
     <li><strong>Redis:</strong> Redis is a low-latency, in-memory data-structure server. Beyond strings it supports hashes, lists, sets, sorted sets, bitmaps, streams, atomic operations, expiry, replication, and optional persistence. Because commands on the primary execution path are atomic, it is useful for counters and conditional updates, but multi-step workflows still require careful Lua/transactions and failure design.</li>
@@ -547,7 +516,7 @@ public void placeOrder(CreateOrder command) throws PaymentException {
   <p>On update, commit the database change first and invalidate the key. Protect hot misses with request coalescing or a short distributed lock, add TTL jitter to reduce synchronized expiry, and monitor hit rate, memory, evictions, latency, and database fallback load. Never assume a cache and database update are one atomic operation.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">12.</span> Kafka and RabbitMQ</summary><div class="qa-body"><ul>
+  <details class="qa"><summary><span class="q-num">11.</span> Kafka and RabbitMQ</summary><div class="qa-body"><ul>
     <li>Why do we need message queues?</li><li>Synchronous vs asynchronous communication?</li><li>Kafka vs RabbitMQ?</li><li>What is a Kafka producer?</li><li>What is a consumer?</li><li>What is a topic?</li><li>What is a partition?</li><li>What is a consumer group?</li><li>How would you handle message failure?</li><li>What are retries and a dead-letter queue?</li><li>When would you prefer asynchronous processing?</li>
   </ul><h3>Answers</h3><ol>
     <li><strong>Why messaging:</strong> A broker decouples producer availability and speed from consumers, buffers traffic spikes, and moves slow work outside the request path. It also enables fan-out, retries, and independent scaling. The trade-off is eventual consistency, duplicates, ordering constraints, schema evolution, and additional operational monitoring; a queue is not automatically the right solution for a simple immediate query.</li>
@@ -572,7 +541,7 @@ public void placeOrder(CreateOrder command) throws PaymentException {
   <p>If the process crashes before committing the offset, Kafka redelivers the record and the idempotency record prevents duplicate effects. Preserve ordering by using a stable business key such as <code>orderId</code>; scale a consumer group only up to the useful partition count.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">13.</span> Microservices</summary><div class="qa-body"><ul>
+  <details class="qa"><summary><span class="q-num">12.</span> Microservices</summary><div class="qa-body"><ul>
     <li>What is microservices architecture?</li><li>What are the core components of a microservices architecture?</li><li>Monolith vs microservices?</li><li>What are the advantages and disadvantages of microservices?</li><li>How do microservices communicate?</li><li>What is an API Gateway?</li><li>What is service discovery?</li><li>What is a circuit breaker?</li><li>How would you handle failure between two services?</li><li>How would you maintain consistency across services?</li><li>What is a distributed transaction?</li><li>What is the difference between the Saga pattern and Two-Phase Commit (2PC)?</li><li>How would you design a scalable backend?</li>
   </ul><h3>Answers</h3><ol>
     <li><strong>Microservices architecture:</strong> The system is split around business capabilities such as Orders, Inventory, and Payments. Each service owns its logic and normally its data, exposes an explicit API/event contract, and can be built and deployed independently. The goal is autonomous change, not merely many small projects; tightly coupled services sharing one schema produce a distributed monolith.</li>
@@ -757,7 +726,7 @@ management:
   <p>This provides eventual consistency, not one global ACID transaction. Every step needs an idempotency key, explicit state transitions, retry policy, timeout handling, trace/correlation ID, and a reconciliation process for workflows stuck in an intermediate state.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">14.</span> Docker, Kubernetes, and AWS</summary><div class="qa-body">
+  <details class="qa"><summary><span class="q-num">13.</span> Docker, Kubernetes, and AWS</summary><div class="qa-body">
     <h3>Docker</h3><ul><li>What is Docker?</li><li>Image vs container?</li><li>What is a Dockerfile?</li><li>How do you containerize a Spring Boot application?</li><li>Why are containers useful?</li></ul>
     <h3>Kubernetes</h3><ul><li>What is Kubernetes?</li><li>What is a Pod?</li><li>What is a Deployment?</li><li>What is a Service?</li><li>How does Kubernetes help with scaling?</li></ul>
     <h3>AWS</h3><ul><li>Which AWS services have you worked with?</li><li>What is EC2?</li><li>What is S3?</li><li>What is RDS?</li><li>How would you deploy a backend application on AWS?</li></ul>
@@ -790,7 +759,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
     <p>In Kubernetes, deploy this image through a Deployment, expose it internally with a Service, and configure readiness and liveness probes for different purposes. Set resource requests/limits, keep secrets outside the image, run as a non-root user, and use rolling deployment plus observable rollback. On AWS, place public load balancers at the edge and keep application and database resources in private subnets where practical.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">15.</span> Testing</summary><div class="qa-body"><ul>
+  <details class="qa"><summary><span class="q-num">14.</span> Testing</summary><div class="qa-body"><ul>
     <li>Unit test vs integration test?</li><li>What is mocking?</li><li>Explain Mockito basics.</li><li>What should be tested in a REST API?</li><li>What is JUnit?</li><li>What is RSpec in Rails?</li><li>How would you test a service that calls an external API?</li><li>What is the difference between a mock and a real integration dependency?</li>
   </ul><h3>Answers</h3><ol>
     <li><strong>Unit vs integration:</strong> A unit test constructs one class with controlled collaborators, runs in milliseconds, and pinpoints business-rule failures. An integration test verifies real boundaries such as Spring wiring, HTTP serialization, JPA mappings, database constraints, or broker configuration. Use many focused unit tests and fewer high-value integration/contract/end-to-end tests; the distinction is the boundary being exercised, not the annotation name alone.</li>
@@ -822,7 +791,7 @@ class OrderServiceTest {
   <p>Use <code>@WebMvcTest</code> for controller slices, <code>@DataJpaTest</code> for repository behavior, and <code>@SpringBootTest</code> only when the full context is valuable. Testcontainers can provide a real PostgreSQL/Kafka/Redis dependency and prevent false confidence caused by an incompatible in-memory substitute.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">16.</span> FinTech and Payment Scenarios</summary><div class="qa-body"><ul>
+  <details class="qa"><summary><span class="q-num">15.</span> FinTech and Payment Scenarios</summary><div class="qa-body"><ul>
     <li>How would you design a payment API?</li><li>How would you prevent duplicate payment processing?</li><li>What is idempotency?</li><li>How would you implement an idempotency key?</li><li>What happens if payment succeeds but the API response is lost?</li><li>How would you handle a failed third-party banking API?</li><li>How would you implement retries safely?</li><li>How would you maintain transaction consistency?</li><li>How would you maintain an audit trail for financial transactions?</li><li>How would you design a reconciliation process?</li><li>How would you secure sensitive financial data?</li><li>How would you handle concurrent requests for the same transaction?</li>
   </ul><h3>Answers</h3><ol>
     <li><strong>Payment API design:</strong> Create a payment intent containing immutable amount, currency, merchant/order reference, payer, and idempotency key; return a server-generated payment ID and explicit state such as <code>PENDING</code>. Keep provider interaction behind an adapter, verify signed callbacks, and expose status, capture/cancel, and refund operations with authorization and audit history. Treat the provider response and webhook as inputs to a state machine, not direct permission to overwrite any state.</li>
@@ -849,7 +818,7 @@ COMMIT;</code></pre>
   <p>A repeated request with the same key and payload receives the stored result; the same key with a different payload is rejected. If the provider times out, mark the outcome <code>UNKNOWN</code> rather than failed, query the provider using its stable reference, and reconcile before retrying a charge. Store money as an integer minor unit or exact decimal—never binary floating point.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">17.</span> Project-Based Questions</summary><div class="qa-body"><ul>
+  <details class="qa"><summary><span class="q-num">16.</span> Project-Based Questions</summary><div class="qa-body"><ul>
     <li>Explain your current project.</li><li>What problem does your application solve?</li><li>Explain your architecture.</li><li>What was your individual contribution?</li><li>Explain one important API you developed.</li><li>Explain one database table you worked with.</li><li>What was the most difficult technical problem you solved?</li><li>Tell me about a production issue you handled.</li><li>Did you improve any API performance?</li><li>Did you optimize any SQL query?</li><li>Did you implement caching?</li><li>How did you handle authentication?</li><li>How did you handle exceptions?</li><li>How did you test your code?</li><li>How was your application deployed?</li><li>What would you improve in your current architecture?</li>
   </ul><h3>Answer Guidance</h3><ol>
     <li><strong>Explain your project:</strong> Give a structured 60–90 second answer: “The product serves [users] and solves [problem]. It uses [key stack] with [high-level architecture] and handles [honest scale]. I owned [specific services/features]. My strongest contribution was [action], producing [measured or observable outcome].” Then pause so the interviewer can choose a deeper area instead of listing every technology.</li>
@@ -875,7 +844,7 @@ COMMIT;</code></pre>
   <p>Never invent scale or claim team work as individual work. Interviewers value ownership and evidence more than a long technology list.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">18.</span> Hibernate Interview Questions</summary><div class="qa-body">
+  <details class="qa"><summary><span class="q-num">17.</span> Hibernate Interview Questions</summary><div class="qa-body">
     <h3>Interview Resources</h3>
     <ul>
       <li><a href="https://www.interviewbit.com/hibernate-interview-questions/" target="_blank" rel="noopener noreferrer">InterviewBit — Hibernate Interview Questions</a></li>
@@ -927,7 +896,7 @@ COMMIT;</code></pre>
     </ol>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">19.</span> Java and Spring Deep Dives</summary><div class="qa-body">
+  <details class="qa"><summary><span class="q-num">18.</span> Java and Spring Deep Dives</summary><div class="qa-body">
     <h3>1. Type casting in Java: internal working and why data is lost</h3>
     <p><strong>Type casting</strong> converts a value or reference from one type to another. Java has two distinct forms: primitive conversion changes the value's representation, while reference casting changes the type through which an existing object reference is viewed.</p>
 
@@ -1108,7 +1077,7 @@ Idempotency-Key: d941...</code></pre>
     <p><strong>Tradeoff:</strong> self-contained requests may repeat headers and require token validation or state lookups. That overhead buys loose coupling between requests and instances. WebSockets can maintain a stateful connection for real-time transport while the underlying business commands still carry user and resource identity explicitly.</p>
   </div></details>
 
-  <details class="qa"><summary><span class="q-num">20.</span> What is ExecutorService in Java, and how does it work?</summary><div class="qa-body">
+  <details class="qa"><summary><span class="q-num">19.</span> What is ExecutorService in Java, and how does it work?</summary><div class="qa-body">
     <p><code>ExecutorService</code> is a high-level concurrency API from <code>java.util.concurrent</code> that separates <strong>task submission</strong> from <strong>thread creation and management</strong>. Instead of manually creating a new <code>Thread</code> for every unit of work, the application submits <code>Runnable</code> or <code>Callable</code> tasks to an executor that manages reusable worker threads.</p>
 
     <h3>Internal working</h3>

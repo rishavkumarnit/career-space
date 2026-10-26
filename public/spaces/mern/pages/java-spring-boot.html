@@ -463,7 +463,7 @@ public class Application {
   <h2 class="section-heading">Production Scenarios and System Design</h2>
 
   <details class="qa">
-    <summary><span class="q-num">23.</span> What would you do if the latest database backup were corrupted?</summary>
+    <summary><span class="q-num">22.</span> What would you do if the latest database backup were corrupted?</summary>
     <div class="qa-body">
       <p>I would not overwrite production or immediately restore an unverified backup. First, I would declare an incident, stop the backup-retention process from deleting older recovery points, identify the corruption window, and preserve database logs and evidence.</p>
       <ol>
@@ -478,7 +478,7 @@ public class Application {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">24.</span> How would you debug a PostgreSQL query that takes five seconds?</summary>
+    <summary><span class="q-num">23.</span> How would you debug a PostgreSQL query that takes five seconds?</summary>
     <div class="qa-body">
       <ol>
         <li><strong>Capture the exact query:</strong> include its real parameters and execution frequency. Use Spring/Hibernate metrics, <code>pg_stat_statements</code>, and slow-query logging rather than guessing from one local run.</li>
@@ -499,7 +499,7 @@ LIMIT 20;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">25.</span> How would you design an e-commerce system?</summary>
+    <summary><span class="q-num">24.</span> How would you design an e-commerce system?</summary>
     <div class="qa-body">
       <p>I would begin with requirements and scale: browsing and search are read-heavy, while inventory and payment require correctness. I would then split the system by business capability rather than creating a service for every table.</p>
       <pre>Client → CDN / Load Balancer → API Gateway
@@ -525,7 +525,7 @@ Order, inventory, payment and notification events ↔ Kafka</pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">26.</span> What happens if Kafka fails before a message or consumer offset is committed?</summary>
+    <summary><span class="q-num">25.</span> What happens if Kafka fails before a message or consumer offset is committed?</summary>
     <div class="qa-body">
       <p>The result depends on which commit failed:</p>
       <ul>
@@ -542,7 +542,7 @@ Order, inventory, payment and notification events ↔ Kafka</pre>
   <h2 class="section-heading">Java Fundamentals</h2>
 
   <details class="qa">
-    <summary><span class="q-num">27.</span> What is the difference between <code>HashMap</code> and <code>Hashtable</code>?</summary>
+    <summary><span class="q-num">26.</span> What is the difference between <code>HashMap</code> and <code>Hashtable</code>?</summary>
     <div class="qa-body">
       <table>
         <tr><th>Area</th><th><code>HashMap</code></th><th><code>Hashtable</code></th></tr>
@@ -557,7 +557,7 @@ Order, inventory, payment and notification events ↔ Kafka</pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">28.</span> What is Java, and why is it platform independent?</summary>
+    <summary><span class="q-num">27.</span> What is Java, and why is it platform independent?</summary>
     <div class="qa-body">
       <p>Java is a strongly typed, object-oriented programming language and runtime platform. The Java compiler converts source code into platform-neutral bytecode. A JVM built for Windows, Linux, or macOS executes the same bytecode, which gives Java its “write once, run anywhere” behavior.</p>
       <p>Java is therefore platform independent at the bytecode level; the JVM implementation itself is platform specific.</p>
@@ -565,7 +565,7 @@ Order, inventory, payment and notification events ↔ Kafka</pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">29.</span> What is the difference between JVM, JRE, and JDK?</summary>
+    <summary><span class="q-num">28.</span> What is the difference between JVM, JRE, and JDK?</summary>
     <div class="qa-body">
       <ul>
         <li><strong>JVM:</strong> executes Java bytecode and manages memory, garbage collection, class loading, and JIT compilation.</li>
@@ -577,7 +577,7 @@ Order, inventory, payment and notification events ↔ Kafka</pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">30.</span> What is method overloading and method overriding?</summary>
+    <summary><span class="q-num">29.</span> What is method overloading and method overriding?</summary>
     <div class="qa-body">
       <p><strong>Overloading</strong> means methods in the same class have the same name but different parameter lists. It is resolved at compile time; changing only the return type is not enough.</p>
       <p><strong>Overriding</strong> means a subclass supplies a new implementation with the same compatible signature as an inherited method. It is selected at runtime through dynamic dispatch. Use <code>@Override</code> so the compiler can validate it.</p>
@@ -594,7 +594,7 @@ class Dog extends Animal {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">31.</span> What are the four pillars of OOP?</summary>
+    <summary><span class="q-num">30.</span> What are the four pillars of OOP?</summary>
     <div class="qa-body">
       <ul>
         <li><strong>Encapsulation:</strong> keep state and behavior together and control access through a class's API.</li>
@@ -607,7 +607,7 @@ class Dog extends Animal {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">32.</span> How many data types are there in Java, and what are they?</summary>
+    <summary><span class="q-num">31.</span> How many data types are there in Java, and what are they?</summary>
     <div class="qa-body">
       <p>Java types fall into two categories. There are exactly eight primitive types: <code>byte</code>, <code>short</code>, <code>int</code>, <code>long</code>, <code>float</code>, <code>double</code>, <code>char</code>, and <code>boolean</code>. Reference types include classes, interfaces, arrays, enums, records, and <code>String</code>.</p>
       <p>Primitives store their values directly and cannot be null. Reference variables hold references to objects and may be null.</p>
@@ -615,14 +615,14 @@ class Dog extends Animal {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">33.</span> Which Java data structure stores elements in insertion order?</summary>
+    <summary><span class="q-num">32.</span> Which Java data structure stores elements in insertion order?</summary>
     <div class="qa-body">
       <p>It depends on the required behavior: <code>ArrayList</code> and <code>LinkedList</code> preserve list order, <code>LinkedHashSet</code> preserves insertion order while removing duplicates, and <code>LinkedHashMap</code> preserves key insertion order. A plain <code>HashSet</code> or <code>HashMap</code> does not guarantee insertion order.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">34.</span> What is shallow cloning versus deep cloning?</summary>
+    <summary><span class="q-num">33.</span> What is shallow cloning versus deep cloning?</summary>
     <div class="qa-body">
       <p>A <strong>shallow copy</strong> creates a new outer object but copies references to nested mutable objects. Changing nested state through one copy is visible through the other. A <strong>deep copy</strong> recursively creates independent copies of mutable nested objects, so the two object graphs can change independently.</p>
       <p>Java's default <code>Object.clone()</code> is shallow and its API is error-prone. Prefer explicit copy constructors, factory methods, immutable value objects, or mapping code. Deep copying costs more CPU and memory and must define how cycles and shared references are handled.</p>
@@ -630,7 +630,7 @@ class Dog extends Animal {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">35.</span> Explain multithreading concepts such as race conditions and deadlocks.</summary>
+    <summary><span class="q-num">34.</span> Explain multithreading concepts such as race conditions and deadlocks.</summary>
     <div class="qa-body">
       <p>A <strong>race condition</strong> occurs when multiple threads access shared mutable state and the result depends on timing—for example, two threads read the same stock value and both decrement it. Prevent it with immutability, atomic operations, synchronization, database constraints, or by avoiding shared state.</p>
       <p>A <strong>deadlock</strong> occurs when threads wait forever for locks held by each other. Prevent it by using a consistent lock order, keeping critical sections short, avoiding nested locks, and using timed lock acquisition where appropriate.</p>
@@ -641,7 +641,7 @@ class Dog extends Animal {
   <h2 class="section-heading">Spring, Security, and Testing</h2>
 
   <details class="qa">
-    <summary><span class="q-num">36.</span> Explain Dependency Injection and Inversion of Control in Spring.</summary>
+    <summary><span class="q-num">35.</span> Explain Dependency Injection and Inversion of Control in Spring.</summary>
     <div class="qa-body">
       <p><strong>Inversion of Control (IoC)</strong> is the broader principle that object creation and lifecycle control move from application classes to a container. <strong>Dependency Injection (DI)</strong> is how Spring implements IoC: the container creates beans and supplies their required collaborators.</p>
       <pre><code>@Service
@@ -657,7 +657,7 @@ class OrderService {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">37.</span> What is Spring Security, and how does it handle authentication and authorization?</summary>
+    <summary><span class="q-num">36.</span> What is Spring Security, and how does it handle authentication and authorization?</summary>
     <div class="qa-body">
       <p>Spring Security is Spring's framework for securing applications. Its filter chain intercepts requests before controllers. <strong>Authentication</strong> establishes who the caller is; <strong>authorization</strong> decides whether that authenticated caller may access a resource.</p>
       <p>For a JWT API, a bearer-token filter validates the token's signature, issuer, audience, and expiry, converts claims or roles into authorities, and stores an <code>Authentication</code> in the <code>SecurityContext</code>. URL rules such as <code>requestMatchers(...).hasRole(...)</code> and method annotations such as <code>@PreAuthorize</code> enforce authorization. Invalid identity normally returns 401; insufficient permission returns 403.</p>
@@ -666,7 +666,7 @@ class OrderService {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">38.</span> What roles do JUnit and Mockito play in unit testing?</summary>
+    <summary><span class="q-num">37.</span> What roles do JUnit and Mockito play in unit testing?</summary>
     <div class="qa-body">
       <p><strong>JUnit</strong> is the testing framework: it provides <code>@Test</code>, lifecycle hooks, assertions, parameterized tests, and test execution. <strong>Mockito</strong> creates mocks or spies for collaborators and lets a test stub responses and verify interactions.</p>
       <pre><code>@ExtendWith(MockitoExtension.class)
@@ -686,7 +686,7 @@ class OrderServiceTest {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">39.</span> Which annotation is used for integration testing in Spring Boot?</summary>
+    <summary><span class="q-num">38.</span> Which annotation is used for integration testing in Spring Boot?</summary>
     <div class="qa-body">
       <p><code>@SpringBootTest</code> is the common answer because it loads the full Spring application context. Combine it with JUnit's <code>@Test</code>; use <code>webEnvironment</code> when testing over HTTP and <code>@Transactional</code> when a database test should roll back afterward.</p>
       <p>Use smaller test slices when a full context is unnecessary: <code>@WebMvcTest</code> for MVC controllers and <code>@DataJpaTest</code> for JPA repositories. Testcontainers can provide a real PostgreSQL or Kafka dependency for realistic integration tests.</p>
@@ -694,14 +694,14 @@ class OrderServiceTest {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">40.</span> Which annotation is used for unit testing in Spring Boot?</summary>
+    <summary><span class="q-num">39.</span> Which annotation is used for unit testing in Spring Boot?</summary>
     <div class="qa-body">
       <p>The test method uses JUnit's <code>@Test</code>. A pure unit test normally does not start Spring; use <code>@ExtendWith(MockitoExtension.class)</code> when Mockito annotations such as <code>@Mock</code> and <code>@InjectMocks</code> are needed. <code>@SpringBootTest</code> is not a unit-test annotation because it loads the application context and makes the test an integration test.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">41.</span> What is JDBC used for?</summary>
+    <summary><span class="q-num">40.</span> What is JDBC used for?</summary>
     <div class="qa-body">
       <p>JDBC is Java's standard API for connecting to relational databases, executing parameterized SQL, reading result sets, managing transactions, and calling stored procedures. A JDBC driver translates those calls into the database's protocol.</p>
       <p>Spring's <code>JdbcTemplate</code> reduces JDBC boilerplate, while JPA/Hibernate provides a higher-level object-relational abstraction. Use prepared statements or framework parameters rather than concatenating user input into SQL.</p>
@@ -709,7 +709,7 @@ class OrderServiceTest {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">42.</span> What is <code>@SpringBootApplication</code> used for?</summary>
+    <summary><span class="q-num">41.</span> What is <code>@SpringBootApplication</code> used for?</summary>
     <div class="qa-body">
       <p>It marks the main Spring Boot configuration class and combines three annotations: <code>@Configuration</code>, <code>@EnableAutoConfiguration</code>, and <code>@ComponentScan</code>. It enables bean definitions, configures the application based on dependencies and properties, and scans the package containing the main class and its subpackages for components.</p>
       <p>Place the main class in a sensible root package so controllers, services, and repositories are discovered.</p>
@@ -717,65 +717,24 @@ class OrderServiceTest {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">43.</span> What is the default implementation class of <code>JpaRepository</code>?</summary>
+    <summary><span class="q-num">42.</span> What is the default implementation class of <code>JpaRepository</code>?</summary>
     <div class="qa-body">
       <p>Spring Data JPA creates a runtime proxy for the repository interface, and its standard backing implementation is <code>SimpleJpaRepository</code>. You normally declare only the interface; Spring supplies the proxy, query implementation, transaction behavior, and delegates base CRUD operations to <code>SimpleJpaRepository</code>.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">44.</span> Explain JWT and how it works.</summary>
+    <summary><span class="q-num">43.</span> Explain JWT and how it works.</summary>
     <div class="qa-body">
       <p>A JWT is a compact token containing a Base64URL-encoded header, payload, and cryptographic signature: <code>header.payload.signature</code>. After login, the authorization server signs a token containing claims such as subject, roles, issuer, audience, and expiry. The client sends it in <code>Authorization: Bearer &lt;token&gt;</code>.</p>
       <p>The resource server verifies the signature and validates claims before trusting the identity and permissions. A signed JWT is not encrypted—its payload can be read—so secrets must not be stored in it. Use short expirations, HTTPS, validated algorithms and keys, and a safe refresh-token strategy. Logout or immediate revocation requires additional state or short-lived access tokens.</p>
     </div>
   </details>
 
-  <h2 class="section-heading">SQL and Data Modeling</h2>
+<h2 class="section-heading">APIs, Tools, and DevOps</h2>
 
   <details class="qa">
-    <summary><span class="q-num">45.</span> How do you create a schema in SQL?</summary>
-    <div class="qa-body">
-      <p>A schema is a namespace that groups database objects and separates ownership or domains.</p>
-      <pre><code>CREATE SCHEMA commerce AUTHORIZATION app_user;
-
-CREATE TABLE commerce.orders (
-  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  customer_id BIGINT NOT NULL,
-  status VARCHAR(30) NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-GRANT USAGE ON SCHEMA commerce TO reporting_user;
-GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
-      <p>Run schema changes through versioned migrations such as Flyway or Liquibase rather than manually changing production.</p>
-    </div>
-  </details>
-
-  <details class="qa">
-    <summary><span class="q-num">46.</span> How do you model one-to-one, one-to-many, and many-to-many relationships?</summary>
-    <div class="qa-body">
-      <ul>
-        <li><strong>One-to-one:</strong> place a foreign key with a <code>UNIQUE</code> constraint on one table, such as <code>profiles.user_id UNIQUE REFERENCES users(id)</code>.</li>
-        <li><strong>One-to-many:</strong> place the foreign key on the “many” table, such as <code>orders.customer_id REFERENCES customers(id)</code>.</li>
-        <li><strong>Many-to-many:</strong> create a junction table such as <code>product_category(product_id, category_id)</code> with both foreign keys and usually a composite primary key.</li>
-      </ul>
-      <p>In JPA these map to <code>@OneToOne</code>, <code>@OneToMany</code>/<code>@ManyToOne</code>, and <code>@ManyToMany</code>. Define the owning side, fetch strategy, cascade rules, and deletion behavior carefully. If a many-to-many relationship has attributes such as quantity or created date, model the junction row as its own entity.</p>
-    </div>
-  </details>
-
-  <details class="qa">
-    <summary><span class="q-num">47.</span> What is a DBMS, and how is it different from an RDBMS?</summary>
-    <div class="qa-body">
-      <p>A <strong>DBMS</strong> is any software that stores, retrieves, secures, and manages data. An <strong>RDBMS</strong> is a DBMS based on the relational model: data is organized into tables related through keys, queried commonly with SQL, and protected using constraints and transactions.</p>
-      <p>Therefore every RDBMS is a DBMS, but not every DBMS is relational. PostgreSQL and MySQL are RDBMS products; document, key-value, graph, and time-series databases are other DBMS categories.</p>
-    </div>
-  </details>
-
-  <h2 class="section-heading">APIs, Tools, and DevOps</h2>
-
-  <details class="qa">
-    <summary><span class="q-num">48.</span> What is a Docker container?</summary>
+    <summary><span class="q-num">44.</span> What is a Docker container?</summary>
     <div class="qa-body">
       <p>A container is an isolated running instance of a container image. The image packages an application, runtime, libraries, and configuration defaults; the container adds a writable runtime layer. Containers share the host OS kernel, so they are generally lighter and start faster than virtual machines.</p>
       <p>Containers should be disposable and mostly stateless. Persist data in volumes or external services, inject secrets at runtime, run as a non-root user, set resource limits and health checks, and build small pinned images.</p>
@@ -783,7 +742,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">49.</span> Explain Azure CI/CD pipelines.</summary>
+    <summary><span class="q-num">45.</span> Explain Azure CI/CD pipelines.</summary>
     <div class="qa-body">
       <p>Azure Pipelines automates build, test, packaging, and deployment from a repository. A YAML pipeline defines triggers, stages, jobs, and steps.</p>
       <ol>
@@ -797,7 +756,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">50.</span> Explain Azure Git version control.</summary>
+    <summary><span class="q-num">46.</span> Explain Azure Git version control.</summary>
     <div class="qa-body">
       <p>Azure Repos provides hosted Git repositories. Git is distributed: developers clone the repository, commit locally, push branches, and open pull requests into protected branches such as <code>main</code>.</p>
       <p>A typical workflow uses short-lived feature branches, meaningful commits, pull-request reviews, linked work items, and branch policies requiring a successful build, tests, approvals, and resolved comments. Releases should use immutable tags such as <code>v1.4.0</code>. Git tracks source history; build artifacts and secrets belong in artifact registries and secret stores, not the repository.</p>
@@ -805,7 +764,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">51.</span> How do you debug HTTP errors in REST APIs?</summary>
+    <summary><span class="q-num">47.</span> How do you debug HTTP errors in REST APIs?</summary>
     <div class="qa-body">
       <ol>
         <li>Reproduce the exact method, URL, headers, body, identity, environment, and timestamp; capture the status code and response.</li>
@@ -819,7 +778,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">52.</span> How and why do you use Postman?</summary>
+    <summary><span class="q-num">48.</span> How and why do you use Postman?</summary>
     <div class="qa-body">
       <p>I use Postman to call and inspect APIs independently of the frontend. It helps validate methods, parameters, JSON bodies, authentication tokens, headers, cookies, status codes, response schemas, and latency.</p>
       <p>I organize requests into collections, use environments for base URLs and credentials, write pre-request scripts and assertions, chain values such as tokens between requests, and run collections as regression checks with the Postman CLI/Newman. Secrets should be kept in protected variables and not committed in exported collections.</p>
@@ -827,7 +786,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">53.</span> How and why do you use Figma?</summary>
+    <summary><span class="q-num">49.</span> How and why do you use Figma?</summary>
     <div class="qa-body">
       <p>I use Figma to inspect user flows, layouts, component states, design tokens, spacing, typography, colors, and exported assets before implementing a UI. Dev Mode helps translate measurements and styles into React/CSS, while comments let developers and designers resolve ambiguous behavior.</p>
       <p>I treat the design as a shared specification, not generated production code. I confirm responsive behavior, loading/empty/error states, accessibility, and reusable component boundaries, then compare the implementation with the design during review.</p>
@@ -837,7 +796,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   <h2 class="section-heading">Production and Collaboration Scenarios</h2>
 
   <details class="qa">
-    <summary><span class="q-num">54.</span> How would you debug a problem occurring in production?</summary>
+    <summary><span class="q-num">50.</span> How would you debug a problem occurring in production?</summary>
     <div class="qa-body">
       <p>I follow a stabilize–investigate–fix–learn process:</p>
       <ol>
@@ -852,7 +811,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">55.</span> How would you determine whether a microservice failed?</summary>
+    <summary><span class="q-num">51.</span> How would you determine whether a microservice failed?</summary>
     <div class="qa-body">
       <p>I would combine symptoms rather than trust one signal: readiness/liveness health checks, request error rate and latency, instance restarts, CPU/memory/thread/connection-pool saturation, dependency failures, Kafka consumer lag, queue depth, and business metrics such as orders stuck in one state.</p>
       <p>I would trace a failed request using its correlation ID, check the API gateway and service logs, inspect distributed traces, compare the failure time with deployments or configuration changes, and test the service and its dependencies from inside the same network. A healthy process can still be functionally broken, so readiness checks should cover essential capability without making every optional dependency cause a restart loop.</p>
@@ -860,7 +819,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">56.</span> As a backend engineer, how would you collaborate when the problem appears to be in React?</summary>
+    <summary><span class="q-num">52.</span> As a backend engineer, how would you collaborate when the problem appears to be in React?</summary>
     <div class="qa-body">
       <p>I would treat it as a shared product issue rather than hand it off based on team boundaries. First I would reproduce it and collect the browser console error, network request/response, payload, headers, user steps, environment, and correlation ID. I would verify the API contract and determine whether the frontend sent an invalid request, misunderstood a field, or received a backend response that violates the contract.</p>
       <p>I would share a minimal reproduction and evidence with the frontend engineer, pair-debug if useful, and help fix either side. We would add contract tests or an OpenAPI-generated client, improve error handling, verify the complete user flow, and document the root cause. Ownership follows the fault, but responsibility for resolution is shared.</p>
@@ -868,7 +827,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">57.</span> Give scenario-based examples related to your previous projects.</summary>
+    <summary><span class="q-num">53.</span> Give scenario-based examples related to your previous projects.</summary>
     <div class="qa-body">
       <p>Answer with STAR: Situation, Task, Action, and Result. Use real metrics and never invent details. Possible examples from these projects are:</p>
       <ul>
@@ -882,7 +841,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">58.</span> How should you describe the organizational structure of your previous company?</summary>
+    <summary><span class="q-num">54.</span> How should you describe the organizational structure of your previous company?</summary>
     <div class="qa-body">
       <p><strong>Personalize this answer with facts:</strong> “The company was organized into [business units/products]. I worked in a cross-functional [team size]-person team containing [backend, frontend, QA, DevOps, product, design]. I reported to [role], worked with [stakeholders], and owned [services/features]. We planned through [Scrum/Kanban], reviewed code through pull requests, and coordinated releases with [team]. My individual responsibility was [specific ownership and result].”</p>
       <p>Keep the focus on where you fit, who made decisions, how teams collaborated, and what you owned—not on drawing every reporting line.</p>
@@ -890,7 +849,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">59.</span> What is the difference between a service-based and a product-based company?</summary>
+    <summary><span class="q-num">55.</span> What is the difference between a service-based and a product-based company?</summary>
     <div class="qa-body">
       <p>A <strong>service-based company</strong> primarily earns revenue by delivering expertise or projects for clients. Scope, technology, deadlines, and priorities may vary by client, and engineers often gain exposure to multiple domains.</p>
       <p>A <strong>product-based company</strong> primarily builds and operates its own product for a market. Teams usually have longer-term ownership of architecture, reliability, customer outcomes, and a product roadmap.</p>
@@ -899,14 +858,14 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">60.</span> Are you able to work independently?</summary>
+    <summary><span class="q-num">56.</span> Are you able to work independently?</summary>
     <div class="qa-body">
       <p>“Yes. I can turn a defined outcome into smaller tasks, investigate unfamiliar areas, communicate risks early, make documented decisions, test my work, and carry it through deployment and monitoring. Independence does not mean working in isolation: I ask for clarification when a decision affects product scope, security, or another team, and I request review for high-risk changes. For example, [insert a real project where you independently owned a feature], resulting in [measurable result].”</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">61.</span> What is the most recent certification you completed?</summary>
+    <summary><span class="q-num">57.</span> What is the most recent certification you completed?</summary>
     <div class="qa-body">
       <p><strong>Use your real certification—do not invent one:</strong> “My most recent certification was [exact certification] from [issuer], completed in [month/year]. I learned [two relevant skills] and applied them by [real project example]. The most useful part for this role was [specific concept]. I am currently strengthening [next skill or certification].”</p>
       <p>If you have not completed a certification, say so honestly: explain the course or structured learning you are currently doing and demonstrate the skill through a real project.</p>
@@ -916,7 +875,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
   <h2 class="section-heading">System Design and Coding</h2>
 
   <details class="qa">
-    <summary><span class="q-num">62.</span> How would you redesign a hotel-booking system using microservices?</summary>
+    <summary><span class="q-num">58.</span> How would you redesign a hotel-booking system using microservices?</summary>
     <div class="qa-body">
       <pre>Client → API Gateway
        ├→ Identity Service
@@ -934,7 +893,7 @@ Reservation lifecycle events ↔ Kafka</pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">63.</span> Write a Java program to count how many times each character occurs in <code>"Programming"</code>.</summary>
+    <summary><span class="q-num">59.</span> Write a Java program to count how many times each character occurs in <code>"Programming"</code>.</summary>
     <div class="qa-body">
       <pre><code>import java.util.LinkedHashMap;
 import java.util.Map;
@@ -966,7 +925,7 @@ n = 1</pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">64.</span> Write a selection sort algorithm in Java.</summary>
+    <summary><span class="q-num">60.</span> Write a selection sort algorithm in Java.</summary>
     <div class="qa-body">
       <pre><code>import java.util.Arrays;
 
@@ -1000,7 +959,7 @@ public class SelectionSort {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">65.</span> How would you implement an email notification service in Spring Boot?</summary>
+    <summary><span class="q-num">61.</span> How would you implement an email notification service in Spring Boot?</summary>
     <div class="qa-body">
       <p>I would keep email delivery outside the main business request. An Order or User service publishes an event such as <code>OrderConfirmed</code> to Kafka. A Notification Service consumes it, checks the user's notification preferences, renders a template, and sends the email through an SMTP server or provider such as Amazon SES or SendGrid.</p>
       <pre>Order Service → Kafka → Notification Service → Email Provider
@@ -1044,7 +1003,7 @@ public class EmailService {
   <h2 class="section-heading">Java Collections and Ordering</h2>
 
   <details class="qa">
-    <summary><span class="q-num">66.</span> What is the difference between <code>Comparable</code> and <code>Comparator</code>?</summary>
+    <summary><span class="q-num">62.</span> What is the difference between <code>Comparable</code> and <code>Comparator</code>?</summary>
     <div class="qa-body">
       <table>
         <tr><th><code>Comparable&lt;T&gt;</code></th><th><code>Comparator&lt;T&gt;</code></th></tr>
@@ -1104,7 +1063,7 @@ employees.sort(new EmployeeNameComparator());</code></pre>
   <h2 class="section-heading">Spring AOP</h2>
 
   <details class="qa">
-    <summary><span class="q-num">67.</span> What is Spring AOP, and how does it work?</summary>
+    <summary><span class="q-num">63.</span> What is Spring AOP, and how does it work?</summary>
     <div class="qa-body">
       <p><strong>Spring AOP (Aspect-Oriented Programming)</strong> is a core Spring module used to separate <strong>cross-cutting concerns</strong>&mdash;logic such as logging, security, caching, auditing, performance measurement, and transaction management that applies across many parts of an application but is not part of its primary business logic. This reduces duplication and keeps business code focused and maintainable.</p>
 
@@ -1190,7 +1149,7 @@ public class PerformanceAspect {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">68.</span> How does <code>HashMap</code> work internally?</summary>
+    <summary><span class="q-num">64.</span> How does <code>HashMap</code> work internally?</summary>
     <div class="qa-body">
       <p>A <code>HashMap</code> stores entries in an array of buckets. It spreads the key's <code>hashCode()</code> and calculates a bucket index. Keys in the same bucket are compared with <code>equals()</code>.</p>
       <ul>
@@ -1203,7 +1162,7 @@ public class PerformanceAspect {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">69.</span> What is the difference between <code>synchronized</code> and <code>ReentrantLock</code>?</summary>
+    <summary><span class="q-num">65.</span> What is the difference between <code>synchronized</code> and <code>ReentrantLock</code>?</summary>
     <div class="qa-body">
       <table>
         <tr><th><code>synchronized</code></th><th><code>ReentrantLock</code></th></tr>
@@ -1267,7 +1226,7 @@ public class Counter {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">70.</span> Using Java Streams, filter employees by salary and group them by department.</summary>
+    <summary><span class="q-num">66.</span> Using Java Streams, filter employees by salary and group them by department.</summary>
     <div class="qa-body">
       <pre><code>double threshold = 80_000;
 
@@ -1279,7 +1238,7 @@ Map&lt;String, List&lt;Employee&gt;&gt; employeesByDepartment = employees.stream
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">71.</span> How does Java garbage collection work, and what is the difference between stack and heap memory?</summary>
+    <summary><span class="q-num">67.</span> How does Java garbage collection work, and what is the difference between stack and heap memory?</summary>
     <div class="qa-body">
       <p>The JVM identifies heap objects that are no longer reachable from GC roots and reclaims their memory. Generational collectors optimize for the fact that most objects die young; exact phases and pause behavior depend on the collector, such as G1 or ZGC.</p>
       <table>
@@ -1292,14 +1251,14 @@ Map&lt;String, List&lt;Employee&gt;&gt; employeesByDepartment = employees.stream
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">72.</span> What is included in <code>@SpringBootApplication</code>, and how does <code>@RestController</code> differ from <code>@Controller</code>?</summary>
+    <summary><span class="q-num">68.</span> What is included in <code>@SpringBootApplication</code>, and how does <code>@RestController</code> differ from <code>@Controller</code>?</summary>
     <div class="qa-body">
       <p><code>@SpringBootApplication</code> combines <code>@SpringBootConfiguration</code>, <code>@EnableAutoConfiguration</code>, and <code>@ComponentScan</code>. A <code>@Controller</code> normally returns a view name; add <code>@ResponseBody</code> to serialize a response. <code>@RestController</code> combines <code>@Controller</code> and <code>@ResponseBody</code>, so its methods return response bodies such as JSON by default.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">73.</span> Explain the Spring bean lifecycle and how to resolve multiple qualifying beans.</summary>
+    <summary><span class="q-num">69.</span> Explain the Spring bean lifecycle and how to resolve multiple qualifying beans.</summary>
     <div class="qa-body">
       <p>The Spring IoC container controls a bean from its definition through creation, initialization, use, and destruction. The lifecycle of a typical singleton bean follows this order:</p>
 
@@ -1386,7 +1345,7 @@ class AlertService {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">74.</span> What are lazy and eager fetching in JPA, how can they cause N+1 queries, and how do you resolve it?</summary>
+    <summary><span class="q-num">70.</span> What are lazy and eager fetching in JPA, how can they cause N+1 queries, and how do you resolve it?</summary>
     <div class="qa-body">
       <p>JPA uses a relationship's <strong>fetch strategy</strong> to decide when associated data should be loaded:</p>
       <ul>
@@ -1461,7 +1420,7 @@ List&lt;EmployeeView&gt; findEmployeeViews();</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">75.</span> How do you implement global exception handling in Spring Boot?</summary>
+    <summary><span class="q-num">71.</span> How do you implement global exception handling in Spring Boot?</summary>
     <div class="qa-body">
       <pre><code>@RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -1484,14 +1443,14 @@ public class GlobalExceptionHandler {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">76.</span> How do microservices communicate, and what does service discovery do?</summary>
+    <summary><span class="q-num">72.</span> How do microservices communicate, and what does service discovery do?</summary>
     <div class="qa-body">
       <p>Services use synchronous HTTP/gRPC when an immediate response is required and asynchronous brokers such as Kafka for decoupled event workflows. A discovery system such as Eureka or Consul maintains healthy service instances so clients or load balancers can resolve a logical service name without hard-coded addresses. In Kubernetes, Services and internal DNS usually provide this capability.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">77.</span> How do you maintain consistency across microservice databases? Compare Saga and two-phase commit.</summary>
+    <summary><span class="q-num">73.</span> How do you maintain consistency across microservice databases? Compare Saga and two-phase commit.</summary>
     <div class="qa-body">
       <p>In microservices, each service should own its database. Because one ACID transaction cannot normally span those independent databases, I maintain consistency using <strong>eventual consistency</strong> and a <strong>Saga</strong>: the business operation is divided into local transactions, and each successful step triggers the next step through a command or event.</p>
 
@@ -1527,31 +1486,14 @@ public class GlobalExceptionHandler {
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">78.</span> What cross-cutting concerns does an API Gateway handle?</summary>
+    <summary><span class="q-num">74.</span> What cross-cutting concerns does an API Gateway handle?</summary>
     <div class="qa-body">
       <p>An API Gateway provides one entry point and handles routing, TLS termination, JWT validation, rate limiting, CORS, request/response transformation, correlation IDs, metrics, and sometimes response aggregation. Keep business rules in the owning services, avoid turning the gateway into a bottleneck, and protect private services from direct public access.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">79.</span> How do you find the second-highest employee salary in SQL?</summary>
-    <div class="qa-body">
-      <pre><code>SELECT MAX(salary) AS second_highest_salary
-FROM employee
-WHERE salary &lt; (SELECT MAX(salary) FROM employee);</code></pre>
-      <p>For ranked distinct salaries—and to return all employees tied at that salary—use <code>DENSE_RANK() OVER (ORDER BY salary DESC)</code> in a CTE and filter where the rank equals 2.</p>
-    </div>
-  </details>
-
-  <details class="qa">
-    <summary><span class="q-num">80.</span> How do B-tree indexes work, and how can poor indexing slow JOINs?</summary>
-    <div class="qa-body">
-      <p>A balanced B-tree keeps sorted keys in shallow pages, supporting equality, range, ordering, and prefix lookups in roughly O(log n). Missing indexes on join/filter columns can force full scans and expensive nested-loop comparisons. Wrong column order, low selectivity, functions on indexed columns, type mismatches, and too many indexes also hurt performance. Confirm with <code>EXPLAIN ANALYZE</code> and index foreign keys or selective join predicates based on the real query pattern.</p>
-    </div>
-  </details>
-
-  <details class="qa">
-    <summary><span class="q-num">81.</span> How do you prevent SQL injection in Spring Data JPA or JDBC?</summary>
+    <summary><span class="q-num">75.</span> How do you prevent SQL injection in Spring Data JPA or JDBC?</summary>
     <div class="qa-body">
       <p>SQL injection occurs when untrusted input is joined directly into a query and the database interprets that input as SQL syntax. The main defense is to keep the SQL structure separate from its values by using parameterized queries.</p>
 
@@ -1628,7 +1570,7 @@ return jdbcTemplate.query(sql, userRowMapper);</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">82.</span> Solve Two Sum efficiently using a hash map. How does Three Sum differ?</summary>
+    <summary><span class="q-num">76.</span> Solve Two Sum efficiently using a hash map. How does Three Sum differ?</summary>
     <div class="qa-body">
       <pre><code>static int[] twoSum(int[] values, int target) {
   Map&lt;Integer, Integer&gt; seen = new HashMap&lt;&gt;();
@@ -1646,7 +1588,7 @@ return jdbcTemplate.query(sql, userRowMapper);</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">83.</span> Write a thread-safe Singleton using double-checked locking.</summary>
+    <summary><span class="q-num">77.</span> Write a thread-safe Singleton using double-checked locking.</summary>
     <div class="qa-body">
       <pre><code>public final class AppConfig {
   private static volatile AppConfig instance;
@@ -1706,7 +1648,7 @@ return jdbcTemplate.query(sql, userRowMapper);</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">84.</span> Find the first non-repeating character in a string.</summary>
+    <summary><span class="q-num">78.</span> Find the first non-repeating character in a string.</summary>
     <div class="qa-body">
       <pre><code>static Optional&lt;Character&gt; firstNonRepeating(String text) {
   // Stage 1: create an IntStream of the string's UTF-16 character values
@@ -1741,7 +1683,7 @@ return jdbcTemplate.query(sql, userRowMapper);</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">85.</span> Move all negative elements to the end while preserving order.</summary>
+    <summary><span class="q-num">79.</span> Move all negative elements to the end while preserving order.</summary>
     <div class="qa-body">
       <p><strong>Problem:</strong> Given an integer array containing positive and negative values, move every negative value to the end without changing the relative order of the positive values or the negative values.</p>
       <p><strong>Example:</strong> <code>[-5, 7, -3, -4, 9, 10, -1, 11]</code> becomes <code>[7, 9, 10, 11, -5, -3, -4, -1]</code>.</p>
@@ -1783,7 +1725,7 @@ return jdbcTemplate.query(sql, userRowMapper);</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">86.</span> Implement a stack using an array in Java.</summary>
+    <summary><span class="q-num">80.</span> Implement a stack using an array in Java.</summary>
     <div class="qa-body">
       <p>A stack follows <strong>LIFO</strong> (Last In, First Out): the most recently inserted element is removed first. An array-backed stack stores elements in an array and maintains a <code>top</code> index. When <code>top == -1</code>, the stack is empty; when <code>top == capacity - 1</code>, a fixed-capacity stack is full.</p>
 

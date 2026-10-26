@@ -1012,6 +1012,73 @@ ON orders (user_id, created_at DESC);</code></pre>
     </div>
   </details>
 
+
+<details class="qa">
+    <summary><span class="q-num">Q49.</span> How do you create a schema in SQL?</summary>
+    <div class="qa-body">
+      <p>A schema is a namespace that groups database objects and separates ownership or domains.</p>
+      <pre><code>CREATE SCHEMA commerce AUTHORIZATION app_user;
+
+CREATE TABLE commerce.orders (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  customer_id BIGINT NOT NULL,
+  status VARCHAR(30) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+GRANT USAGE ON SCHEMA commerce TO reporting_user;
+GRANT SELECT ON ALL TABLES IN SCHEMA commerce TO reporting_user;</code></pre>
+      <p>Run schema changes through versioned migrations such as Flyway or Liquibase rather than manually changing production.</p>
+    </div>
+  </details>
+
+<details class="qa">
+    <summary><span class="q-num">Q50.</span> How do you model one-to-one, one-to-many, and many-to-many relationships?</summary>
+    <div class="qa-body">
+      <ul>
+        <li><strong>One-to-one:</strong> place a foreign key with a <code>UNIQUE</code> constraint on one table, such as <code>profiles.user_id UNIQUE REFERENCES users(id)</code>.</li>
+        <li><strong>One-to-many:</strong> place the foreign key on the “many” table, such as <code>orders.customer_id REFERENCES customers(id)</code>.</li>
+        <li><strong>Many-to-many:</strong> create a junction table such as <code>product_category(product_id, category_id)</code> with both foreign keys and usually a composite primary key.</li>
+      </ul>
+      <p>In JPA these map to <code>@OneToOne</code>, <code>@OneToMany</code>/<code>@ManyToOne</code>, and <code>@ManyToMany</code>. Define the owning side, fetch strategy, cascade rules, and deletion behavior carefully. If a many-to-many relationship has attributes such as quantity or created date, model the junction row as its own entity.</p>
+    </div>
+  </details>
+
+<details class="qa">
+    <summary><span class="q-num">Q51.</span> What is a DBMS, and how is it different from an RDBMS?</summary>
+    <div class="qa-body">
+      <p>A <strong>DBMS</strong> is any software that stores, retrieves, secures, and manages data. An <strong>RDBMS</strong> is a DBMS based on the relational model: data is organized into tables related through keys, queried commonly with SQL, and protected using constraints and transactions.</p>
+      <p>Therefore every RDBMS is a DBMS, but not every DBMS is relational. PostgreSQL and MySQL are RDBMS products; document, key-value, graph, and time-series databases are other DBMS categories.</p>
+    </div>
+  </details>
+
+<details class="qa">
+    <summary><span class="q-num">Q52.</span> How do B-tree indexes work, and how can poor indexing slow JOINs?</summary>
+    <div class="qa-body">
+      <p>A balanced B-tree keeps sorted keys in shallow pages, supporting equality, range, ordering, and prefix lookups in roughly O(log n). Missing indexes on join/filter columns can force full scans and expensive nested-loop comparisons. Wrong column order, low selectivity, functions on indexed columns, type mismatches, and too many indexes also hurt performance. Confirm with <code>EXPLAIN ANALYZE</code> and index foreign keys or selective join predicates based on the real query pattern.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q53.</span> <code>GROUP BY</code> vs <code>ORDER BY</code></summary>
+    <div class="qa-body">
+      <p><code>GROUP BY</code> combines rows sharing key values so aggregate functions can return one result per group. <code>ORDER BY</code> sorts the final rows and does not aggregate them. SQL does not promise result order without an explicit <code>ORDER BY</code>, even if a grouping or index appears to return sorted output.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q54.</span> What is denormalization?</summary>
+    <div class="qa-body">
+      <p>Denormalization intentionally duplicates or precomputes data for a measured read requirement—for example, a materialized sales summary or customer name snapshot on an invoice. It improves some reads but adds write amplification and consistency rules. State which copy is authoritative and update derived copies through a transaction, event, refresh process, or reconciliation.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q55.</span> What is a database deadlock, and how can it be prevented?</summary>
+    <div class="qa-body">
+      <p>A deadlock forms when transactions wait in a cycle—for example, A locks account 1 then requests 2 while B locks 2 then requests 1. The database detects the cycle and aborts a victim. Prevent it by locking resources in a consistent order, keeping transactions short, indexing updates correctly, and safely retrying the full idempotent transaction.</p>
+    </div>
+  </details>
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>
