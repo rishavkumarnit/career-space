@@ -3,7 +3,7 @@ import path from 'node:path';
 
 export type SearchEntry = {
   title: string;
-  source: 'MERN' | 'GenAI' | 'DSA' | 'LLD';
+  source: 'Full Stack' | 'DevOps' | 'GenAI' | 'DSA' | 'LLD';
   section: string;
   href: string;
   content: string;
@@ -34,21 +34,22 @@ function plainText(value: string) {
 
 function htmlTitle(html: string, fallback: string) {
   const title = html.match(/<title>([\s\S]*?)<\/title>/i)?.[1];
-  return plainText(title || fallback).replace(/\s+[—|-]\s+MERN Interview Revision$/i, '');
+  return plainText(title || fallback).replace(/\s+[—|-]\s+(?:MERN Interview Revision|Full Stack Interview Revision|DevOps)$/i, '');
 }
 
-function buildMernEntries(): SearchEntry[] {
-  const directory = path.join(publicRoot, 'mern', 'pages');
+function buildMernEntries(space: 'mern' | 'devops' = 'mern'): SearchEntry[] {
+  const directory = path.join(publicRoot, space, 'pages');
+  const source: SearchEntry['source'] = space === 'mern' ? 'Full Stack' : 'DevOps';
   if (!fs.existsSync(directory)) return [];
 
   return fs.readdirSync(directory).filter((file) => file.endsWith('.html')).flatMap((file) => {
     const html = fs.readFileSync(path.join(directory, file), 'utf8');
     const section = htmlTitle(html, file.replace(/\.html$/, ''));
     const questions = [...html.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)];
-    const href = `/spaces/mern/pages/${file}`;
+    const href = `/spaces/${space}/pages/${file}`;
 
     if (!questions.length) {
-      return [{ title: section, source: 'MERN' as const, section, href, content: plainText(html).slice(0, 40000) }];
+      return [{ title: section, source, section, href, content: plainText(html).slice(0, 40000) }];
     }
 
     return questions.map((question) => {
@@ -56,7 +57,7 @@ function buildMernEntries(): SearchEntry[] {
       const summary = block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i)?.[1] || section;
       return {
         title: plainText(summary).replace(/^\d+[.)]\s*/, ''),
-        source: 'MERN' as const,
+        source,
         section,
         href,
         content: plainText(block).slice(0, 6000),
@@ -139,5 +140,5 @@ function buildLldEntries(): SearchEntry[] {
 }
 
 export function buildSearchIndex() {
-  return [...buildMernEntries(), ...buildGenAiEntries(), ...buildDsaEntries(), ...buildLldEntries()];
+  return [...buildMernEntries(), ...buildMernEntries('devops'), ...buildGenAiEntries(), ...buildDsaEntries(), ...buildLldEntries()];
 }

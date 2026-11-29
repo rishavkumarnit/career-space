@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Docker Interview Questions — DevOps</title><link rel="stylesheet" href="../../mern/css/style.css"></head><body><header class="site"><div class="inner"><h1><a href="../index.html">DevOps</a></h1><nav class="topics"><a href="/">Study spaces</a><a href="../pages/cicd.html">CI/CD</a><a href="../pages/docker.html">Docker</a></nav></div></header><main><h1 class="page-title">Docker Interview Questions</h1>
+
+  <details class="qa">
+    <summary><span class="q-num">Q1.</span> What is Docker, and why is it used?</summary>
+    <div class="qa-body">
+      <p>Docker packages an application and its dependencies into a portable container. The container runs consistently across a developer's machine, CI, staging, and production, which reduces environment-specific problems and makes applications easier to build, ship, and scale.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q2.</span> What is the difference between a Docker image and a container?</summary>
+    <div class="qa-body">
+      <p>An <strong>image</strong> is an immutable template containing the application, runtime, libraries, and filesystem. A <strong>container</strong> is a running or stopped instance of that image. Many isolated containers can be created from the same image.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q3.</span> What is a Dockerfile?</summary>
+    <div class="qa-body">
+      <p>A Dockerfile is a text file containing instructions used to build an image. Common instructions include <code>FROM</code> for the base image, <code>WORKDIR</code> for the working directory, <code>COPY</code> for files, <code>RUN</code> for build commands, <code>EXPOSE</code> for documenting a port, and <code>CMD</code> for the default startup command.</p>
+      <pre><code>FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+EXPOSE 3000
+CMD ["node", "server.js"]</code></pre>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q4.</span> What is the difference between <code>RUN</code>, <code>CMD</code>, and <code>ENTRYPOINT</code>?</summary>
+    <div class="qa-body">
+      <p><code>RUN</code> executes while the image is being built and creates a new image layer. <code>CMD</code> provides the default command or arguments when a container starts and is easily overridden. <code>ENTRYPOINT</code> defines the container's main executable; command-line arguments are normally appended to it.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q5.</span> How does Docker port mapping work?</summary>
+    <div class="qa-body">
+      <p>A container has its own network namespace, so an application port is not automatically accessible from the host. The command <code>docker run -p 8080:3000 my-api</code> maps host port <code>8080</code> to port <code>3000</code> inside the container. <code>EXPOSE 3000</code> documents the intended container port but does not publish it.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q6.</span> What are Docker volumes, and when should you use them?</summary>
+    <div class="qa-body">
+      <p>Volumes store data outside a container's writable layer, allowing it to survive container removal and be shared or backed up. They are useful for databases and other persistent data. Containers themselves should remain disposable; source code is often bind-mounted during local development but copied into the image for production.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q7.</span> What is Docker Compose?</summary>
+    <div class="qa-body">
+      <p>Docker Compose defines and runs a multi-container application from a YAML file. A MERN development setup might declare an API, React client, and MongoDB service along with their ports, environment variables, volumes, and shared network. <code>docker compose up</code> starts the complete stack.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q8.</span> How is Docker commonly used in a CI/CD pipeline?</summary>
+    <div class="qa-body">
+      <p>The pipeline builds an image from a reviewed Dockerfile, runs tests and security scans, tags the image with a unique version such as the commit SHA, and pushes it to a container registry. Deployment then pulls that exact image into each environment. Avoid relying only on the mutable <code>latest</code> tag because it does not identify a specific build.</p>
+    </div>
+  </details>
+
+</main><footer class="site"><a href="../index.html">Back to DevOps topics</a></footer></body></html>

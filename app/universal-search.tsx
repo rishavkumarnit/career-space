@@ -35,7 +35,7 @@ export default function UniversalSearch({ entries }: { entries: SearchEntry[] })
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search MERN, GenAI, DSA, and LLD…"
+          placeholder="Search Full Stack, DevOps, GenAI, DSA, and LLD…"
           aria-label="Search all study spaces"
         />
         {query && <button type="button" onClick={() => setQuery('')} aria-label="Clear search"><X size={16} /></button>}
@@ -53,7 +53,7 @@ export default function UniversalSearch({ entries }: { entries: SearchEntry[] })
               className="search-result"
               role="listitem"
             >
-              <span className={`search-source source-${result.source.toLowerCase()}`}>{result.source}</span>
+              <span className={`search-source source-${result.source.toLowerCase().replaceAll(' ', '-')}`}>{result.source}</span>
               <span className="search-result-copy">
                 <strong>{result.title}</strong>
                 <small>{result.section}</small>

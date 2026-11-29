@@ -4,11 +4,18 @@ import { buildSearchIndex } from '../lib/search-index';
 
 const studySpaces = [
   {
-    title: 'MERN Interview Questions',
+    title: 'Full Stack',
     description: 'JavaScript, React, Node, databases, system topics, and behavioral prep.',
     href: '/spaces/mern/index.html',
     icon: Code2,
-    meta: '20 topic collections',
+    meta: 'Full Stack interview preparation',
+  },
+  {
+    title: 'DevOps',
+    description: 'CI/CD pipelines, Docker, deployments, monitoring, and rollbacks.',
+    href: '/spaces/devops/index.html',
+    icon: Boxes,
+    meta: 'CI/CD and Docker',
   },
   {
     title: 'GenAI Interview Prep',

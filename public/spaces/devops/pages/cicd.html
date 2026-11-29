@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CI/CD Interview Questions — DevOps</title><link rel="stylesheet" href="../../mern/css/style.css"></head><body><header class="site"><div class="inner"><h1><a href="../index.html">DevOps</a></h1><nav class="topics"><a href="/">Study spaces</a><a href="../pages/cicd.html">CI/CD</a><a href="../pages/docker.html">Docker</a></nav></div></header><main><h1 class="page-title">CI/CD Interview Questions</h1>  <details class="qa">
+    <summary><span class="q-num">Q1.</span> What is the difference between continuous integration, continuous delivery, and continuous deployment?</summary>
+    <div class="qa-body">
+      <p><strong>Continuous integration (CI)</strong> means frequently merging small changes into a shared branch and automatically building and testing them. <strong>Continuous delivery</strong> keeps every successful change ready for production, but a human may approve the release. <strong>Continuous deployment</strong> goes one step further and automatically releases every change that passes the pipeline.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q2.</span> What stages would you include in a CI/CD pipeline for a MERN application?</summary>
+    <div class="qa-body">
+      <p>A mature pipeline takes one reviewed commit through verification, packaging, release, deployment, and production validation. The exact tools vary, but the responsibilities below should be explicit.</p>
+      <table>
+        <thead><tr><th>Stage</th><th>What happens</th><th>Output/gate</th></tr></thead>
+        <tbody>
+          <tr><td>1. Trigger and checkout</td><td>A pull request, branch push, tag, or manual release starts the pipeline. The runner checks out the exact commit and records commit, branch, actor, and pipeline IDs.</td><td>Traceable source revision</td></tr>
+          <tr><td>2. Environment setup</td><td>Select pinned Node/runtime versions, restore safe caches, and install the exact dependency graph with <code>npm ci</code>.</td><td>Reproducible toolchain and dependencies</td></tr>
+          <tr><td>3. Fast static checks</td><td>Run formatting verification, ESLint, TypeScript compilation, schema/config validation, and secret detection.</td><td>Fail quickly before expensive work</td></tr>
+          <tr><td>4. Unit tests</td><td>Test isolated business logic with coverage and test reports. Parallelize independent suites.</td><td>Core behavior verified</td></tr>
+          <tr><td>5. Integration and contract tests</td><td>Test the API with real disposable dependencies where valuable, database migrations, service contracts, and serialization boundaries.</td><td>Components work together</td></tr>
+          <tr><td>6. Build</td><td>Compile the server, create the optimized frontend bundle, and generate any static output. The build must be deterministic.</td><td>Deployable application files</td></tr>
+          <tr><td>7. Security and compliance checks</td><td>Run dependency/SCA, SAST, license, container, and infrastructure-as-code scans; generate an SBOM where required.</td><td>Policy gates with owned exceptions</td></tr>
+          <tr><td>8. Package and publish</td><td>Create an immutable Docker image or archive, attach metadata, sign it where appropriate, tag it with a unique version/commit SHA, and push it to the registry.</td><td>One versioned release artifact</td></tr>
+          <tr><td>9. Deploy to test/staging</td><td>Inject environment configuration at runtime, apply backward-compatible migrations, deploy the exact artifact, and wait for readiness.</td><td>Production-like environment running</td></tr>
+          <tr><td>10. Post-deploy verification</td><td>Run smoke tests, API/UI end-to-end tests, health checks, and optionally performance or DAST checks against staging.</td><td>Release candidate verified</td></tr>
+          <tr><td>11. Approval and promotion</td><td>Apply automated policy gates and, for continuous delivery, a human production approval. Promote the existing artifact instead of rebuilding it.</td><td>Auditable release decision</td></tr>
+          <tr><td>12. Production deployment</td><td>Use rolling, blue-green, or canary delivery; control traffic gradually; preserve capacity and connection draining.</td><td>New version serving traffic</td></tr>
+          <tr><td>13. Production validation</td><td>Check smoke tests, errors, latency, saturation, logs, traces, and business KPIs during a defined observation window.</td><td>Automatic continue, stop, or rollback decision</td></tr>
+          <tr><td>14. Rollback or roll-forward</td><td>Restore the previous artifact or deliver a forward fix. Database changes must remain compatible with both versions until the release is stable.</td><td>Service returned to a healthy state</td></tr>
+          <tr><td>15. Evidence and notification</td><td>Retain test reports, scan results, artifact digest, approvals, deployment events, and release notes; notify the owning team.</td><td>Audit trail and operational visibility</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Fail-fast ordering:</strong> put cheap checks before expensive tests and deployments. Independent lint, unit-test, and security jobs can run in parallel after dependency setup, while packaging must wait for required gates. A failed required stage stops promotion.</p>
+      <p><strong>Build once, promote many:</strong> build one immutable artifact and promote its exact digest through staging and production. Rebuilding per environment can silently introduce different dependencies or content. Environment-specific URLs, credentials, and feature settings should be supplied at deployment/runtime rather than compiled into separate artifacts.</p>
+      <p><strong>Database path:</strong> validate migrations in CI, run them with a dedicated controlled job, and use expand-and-contract changes: add compatible schema, deploy code that supports old and new versions, backfill, switch usage, then remove the old schema in a later release.</p>
+      <p><strong>Example flow:</strong></p>
+      <pre><code>pull request
+  -&gt; install
+  -&gt; lint + typecheck + unit tests + security scans (parallel)
+  -&gt; integration/contract tests
+  -&gt; build image once
+  -&gt; publish image by commit SHA/digest
+  -&gt; deploy staging
+  -&gt; migrate + smoke/E2E tests
+  -&gt; production approval
+  -&gt; canary 5% -&gt; 25% -&gt; 100%
+  -&gt; observe SLOs
+  -&gt; finalize or automatically roll back</code></pre>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q3.</span> Why should a pipeline use <code>npm ci</code> instead of <code>npm install</code>?</summary>
+    <div class="qa-body">
+      <p><code>npm ci</code> installs the exact dependency tree recorded in <code>package-lock.json</code>, removes any existing <code>node_modules</code>, and fails when the manifest and lockfile disagree. This makes CI builds faster and reproducible. <code>npm install</code> may update the lockfile and is better suited to local dependency changes.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q4.</span> How should secrets and environment-specific configuration be handled?</summary>
+    <div class="qa-body">
+      <p>Keep configuration outside the build artifact and store secrets in the CI platform's encrypted secret store or a dedicated secrets manager. Inject them only into the jobs and environments that need them, mask them in logs, restrict access with least privilege, rotate them regularly, and never commit <code>.env</code> files or credentials to Git.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q5.</span> What is the difference between blue-green and canary deployment?</summary>
+    <div class="qa-body">
+      <p><strong>Blue-green deployment</strong> maintains two complete environments. The new version is deployed to the idle environment and traffic switches to it at once, enabling a quick rollback. <strong>Canary deployment</strong> gradually sends a small percentage of live traffic to the new version and increases it while monitoring errors and performance, reducing the blast radius of a bad release.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q6.</span> How do you design a safe database migration for a zero-downtime release?</summary>
+    <div class="qa-body">
+      <p>Use backward-compatible, incremental changes: add new fields or tables first, deploy code that can work with both schemas, backfill data separately, switch reads and writes, and remove the old schema only after every application instance has moved forward. Avoid coupling a destructive migration to application startup, and test both migration and recovery procedures before production.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q7.</span> What is the difference between an artifact and a deployment?</summary>
+    <div class="qa-body">
+      <p>An <strong>artifact</strong> is the immutable output of a build, such as a versioned Docker image or compiled bundle. A <strong>deployment</strong> places a specific artifact into an environment with its runtime configuration. Building once and promoting the same artifact through staging and production avoids environment-specific rebuild differences.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q8.</span> How would you make a CI pipeline faster without reducing confidence?</summary>
+    <div class="qa-body">
+      <p>Cache the package manager's download cache, run independent lint and test jobs in parallel, use affected-file detection in a monorepo, split long test suites, reuse immutable build artifacts, and run quick checks before expensive end-to-end tests. Cache keys should include the lockfile, and cached output must never replace required validation.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q9.</span> What checks should run after a production deployment?</summary>
+    <div class="qa-body">
+      <p>Run smoke tests against critical endpoints and user journeys, verify health and readiness checks, and monitor error rate, latency, saturation, logs, and business metrics. Define thresholds and an observation window so the release can automatically stop or roll back when service-level indicators regress.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q10.</span> What makes a rollback strategy reliable?</summary>
+    <div class="qa-body">
+      <p>A reliable rollback uses versioned immutable artifacts, automated deployment commands, backward-compatible database changes, and a clearly defined trigger. Teams should test rollback regularly. When data has already changed incompatibly, rolling the application back may be unsafe, so a forward fix or feature flag may be the better recovery path.</p>
+    </div>
+  </details>
+
+  </main><footer class="site"><a href="../index.html">Back to DevOps topics</a></footer></body></html>
