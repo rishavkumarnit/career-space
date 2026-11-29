@@ -1,21 +1,178 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Docker Interview Questions — DevOps</title><link rel="stylesheet" href="../../mern/css/style.css"></head><body><header class="site"><div class="inner"><h1><a href="../index.html">DevOps</a></h1><nav class="topics"><a href="/">Study spaces</a><a href="../pages/cicd.html">CI/CD</a><a href="../pages/docker.html">Docker</a></nav></div></header><main><h1 class="page-title">Docker Interview Questions</h1>
 
+  <details class="qa" open>
+    <summary><span class="q-num">Q1.</span> Explain Docker architecture and what happens when you run a container.</summary>
+    <div class="qa-body">
+      <p>Docker uses a client-server architecture. The CLI sends requests to the Docker daemon; the daemon manages images, networks, volumes, and containers. For Linux containers, containerd and an OCI runtime such as runc handle the execution lifecycle.</p>
+      <figure style="margin:20px auto;max-width:720px">
+        <svg viewBox="0 0 720 440" role="img" aria-labelledby="docker-architecture-title" style="width:100%;height:auto">
+          <title id="docker-architecture-title">Docker client sends API requests to dockerd, which pulls images from a registry and uses containerd, a shim and runc to start a container on the Linux kernel.</title>
+          <defs><marker id="docker-arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#5aa9ff"/></marker></defs>
+          <g fill="var(--bg-alt)" stroke="#5aa9ff" stroke-width="2"><rect x="15" y="30" width="170" height="75" rx="10"/><rect x="270" y="30" width="185" height="75" rx="10"/><rect x="545" y="30" width="160" height="75" rx="10"/><rect x="270" y="160" width="185" height="65" rx="10"/><rect x="270" y="275" width="185" height="65" rx="10"/><rect x="520" y="275" width="185" height="65" rx="10"/><rect x="15" y="380" width="690" height="45" rx="10"/></g>
+          <g fill="var(--text)" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18"><text x="100" y="60">Docker client</text><text x="100" y="86">CLI / SDK</text><text x="362" y="60">Docker daemon</text><text x="362" y="86">dockerd</text><text x="625" y="60">Registry</text><text x="625" y="86">image layers</text><text x="362" y="187">containerd</text><text x="362" y="211">lifecycle + shim</text><text x="362" y="302">runc</text><text x="362" y="326">creates / starts</text><text x="612" y="302">Container</text><text x="612" y="326">application process</text><text x="360" y="409">Linux kernel · namespaces isolate · cgroups limit resources</text></g>
+          <g stroke="#5aa9ff" stroke-width="2" marker-end="url(#docker-arrow)"><path d="M185 68 H270"/><path d="M545 68 H455"/><path d="M362 105 V160"/><path d="M362 225 V275"/><path d="M455 308 H520"/><path d="M612 340 V380"/></g>
+          <g fill="var(--text-dim)" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14"><text x="226" y="50">REST API</text><text x="499" y="50">pull</text><text x="421" y="140">request</text><text x="421" y="254">via shim</text></g>
+        </svg>
+        <figcaption>Typical Linux container startup path. The registry supplies images; it does not run containers.</figcaption>
+      </figure>
+      <figure style="margin:20px auto;max-width:760px">
+        <img src="../images/docker-architecture-reference.png" alt="Supplied Docker architecture reference showing the client, Docker daemon, registry, containerd, runc, and running container with port mapping." style="display:block;width:100%;height:auto;border-radius:12px" loading="lazy">
+        <figcaption>Your reference diagram. The box labeled “Container” above runc represents containerd in the startup steps; containerd and a running container are different components.</figcaption>
+      </figure>
+      <h3>What each component does</h3>
+      <ul><li><strong>Client:</strong> accepts commands such as <code>docker run</code> and calls the Engine API, usually through a local socket. The daemon can also be remote.</li><li><strong>dockerd:</strong> coordinates Docker objects and configuration, including published ports and mounts.</li><li><strong>Registry:</strong> stores and distributes images, for example Docker Hub or a private registry.</li><li><strong>containerd:</strong> manages container lifecycle and runtime tasks. A shim stays with the container process to handle lifecycle details and I/O.</li><li><strong>runc:</strong> the usual low-level OCI runtime on Linux; creates the isolated process and starts it, then exits. It is not a permanent server wrapping the application.</li><li><strong>Kernel:</strong> namespaces separate process, network, and filesystem views; cgroups account for and restrict resources. Containers share the host kernel. Docker Desktop typically runs Linux containers inside a Linux VM.</li></ul>
+      <h3>Follow one command</h3>
+      <pre><code>docker run -d --name web -p 8080:80 nginx:alpine</code></pre>
+      <ol><li>The CLI sends a create/start request to the daemon.</li><li>With the default pull policy, Docker uses the local image if present, otherwise pulls its layers from the registry.</li><li>Docker prepares the container configuration, writable filesystem layer, networking, and port publication.</li><li>containerd requests startup through its runtime shim; runc sets up the Linux isolation and starts the image's configured process.</li><li>The Nginx process runs inside the container. Requests to host port <code>8080</code> reach container port <code>80</code>. The container stops when its main process exits.</li></ol>
+      <p>References: <a href="https://docs.docker.com/reference/cli/dockerd/">Docker daemon</a> and <a href="https://containerd.io/docs/main/runtime-v2/">containerd runtime architecture</a>.</p>
+    </div>
+  </details>
+
   <details class="qa">
-    <summary><span class="q-num">Q1.</span> What is Docker, and why is it used?</summary>
+    <summary><span class="q-num">Q2.</span> What basic Docker commands should you know?</summary>
+    <div class="qa-body">
+      <pre><code># Engine information
+docker version
+docker info
+
+# Images: download, list, build, remove
+docker pull nginx:alpine
+docker images
+docker build -t my-app:1.0 .
+docker image rm my-app:1.0
+
+# Containers: create and start; list running or all
+docker run -d --name web -p 8080:80 nginx:alpine
+docker ps
+docker ps -a
+
+# Inspect and troubleshoot
+docker logs -f web
+docker exec -it web sh
+docker inspect web
+docker stats web
+
+# Lifecycle
+docker stop web
+docker start web
+docker restart web
+docker rm web   # remove after stopping
+
+# Compose: services defined in compose.yaml
+docker compose up -d
+docker compose ps
+docker compose logs -f
+docker compose down</code></pre>
+      <p><code>-d</code> runs detached; <code>--name</code> assigns a container name; <code>-p HOST:CONTAINER</code> publishes a port; <code>-it</code> provides an interactive terminal. <code>exec</code> starts an additional process inside an already running container. <code>run</code> creates a new container; <code>start</code> restarts an existing stopped one.</p>
+      <p>The final <code>.</code> in <code>docker build</code> is the build context. Removing a container removes its writable layer; named volumes have a separate lifecycle. <code>docker compose down</code> keeps named volumes unless you explicitly request their removal.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q3.</span> Explain Docker networks and volumes, with commands to connect two containers.</summary>
+    <div class="qa-body">
+      <h3>Networking concept</h3>
+      <p>A Docker network lets containers communicate. You connect <strong>containers created from images</strong>, rather than the images themselves. A user-defined bridge provides networking on one Docker host and automatic DNS resolution by container name. Inside a container, <code>localhost</code> refers to that container itself.</p>
+      <p><strong>Bridge</strong> is common for isolated containers on one host; <strong>host</strong> shares the host network namespace on supported platforms; <strong>none</strong> disables ordinary external networking; <strong>overlay</strong> connects services across hosts in Swarm.</p>
+      <h3>Create a network and connect two containers</h3>
+      <pre><code># 1. Create a user-defined bridge
+docker network create app-net
+
+# 2. Start a server from the Nginx image on that network
+docker run -d --name network-web --network app-net -p 8081:80 nginx:alpine
+
+# 3. Run a second container from Alpine on the same network
+# Docker DNS resolves network-web; use the container port 80
+docker run --rm --name network-client --network app-net alpine:3.22 wget -qO- http://network-web:80
+
+# Inspect membership and available networks
+docker network ls
+docker network inspect app-net
+
+# Alternative: attach an existing container
+docker network connect app-net existing-container
+docker network disconnect app-net existing-container</code></pre>
+      <p>The client prints Nginx's welcome HTML, showing that both containers can communicate by name. <code>--rm</code> deletes the temporary client when it exits. From the host browser, use <code>http://localhost:8081</code>. Container-to-container requests use <code>network-web:80</code>, not host port <code>8081</code>. Publishing a port is unnecessary for communication on this shared bridge.</p>
+      <h3>Volume concept</h3>
+      <p>A container's writable layer is disposable. A <strong>named volume</strong> stores data outside that layer and survives container removal. A <strong>bind mount</strong> maps a specific host path, useful for local source code. A <strong>tmpfs mount</strong> stores temporary data in memory. Volumes preserve data, but do not replace backups.</p>
+      <pre><code># Create persistent storage
+docker volume create demo-data
+docker volume ls
+docker volume inspect demo-data
+
+# Write using one temporary container
+docker run --rm --mount type=volume,src=demo-data,dst=/data alpine:3.22 sh -c 'echo hello &gt; /data/message.txt'
+
+# Read the same data from a new container
+docker run --rm --mount type=volume,src=demo-data,dst=/data,readonly alpine:3.22 cat /data/message.txt
+
+# Cleanup this example after you no longer need its data
+docker stop network-web
+docker rm network-web
+docker network rm app-net
+docker volume rm demo-data</code></pre>
+      <p>The second container prints <code>hello</code> even though the first was removed. The final volume removal permanently deletes the example's stored data; it only succeeds once no container uses that volume.</p>
+      <p>References: <a href="https://docs.docker.com/engine/network/">Docker networking</a>, <a href="https://docs.docker.com/engine/storage/volumes/">volumes</a>, and <a href="https://docs.docker.com/reference/cli/docker/container/run/">run command</a>.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q4.</span> Explain a multi-stage Dockerfile line by line.</summary>
+    <div class="qa-body">
+      <p>A multi-stage build uses several <code>FROM</code> instructions. Build tools stay in an earlier stage; only the artifacts needed to run the app are copied into the final image. This example serves a Vite React app as static files through Nginx.</p>
+      <pre><code>FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine AS runtime
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]</code></pre>
+      <table><thead><tr><th>Line</th><th>Explanation</th></tr></thead><tbody>
+        <tr><td><code>FROM node:22-alpine AS build</code></td><td>Starts the build stage with Node and npm; gives it the name <code>build</code>.</td></tr>
+        <tr><td><code>WORKDIR /app</code></td><td>Creates/selects the working directory for following instructions.</td></tr>
+        <tr><td><code>COPY package*.json ./</code></td><td>Copies dependency manifests first. Commit a matching package-lock.json for npm ci.</td></tr>
+        <tr><td><code>RUN npm ci</code></td><td>Installs locked dependencies, including build-time development dependencies. This layer can be reused while manifests are unchanged.</td></tr>
+        <tr><td><code>COPY . .</code></td><td>Copies the source from the build context. Use .dockerignore to exclude local dependencies, build output, Git files, and secrets.</td></tr>
+        <tr><td><code>RUN npm run build</code></td><td>Builds production assets. For this Vite example, output is /app/dist.</td></tr>
+        <tr><td><code>FROM nginx:alpine AS runtime</code></td><td>Starts a fresh runtime stage, without the Node toolchain or installed build dependencies.</td></tr>
+        <tr><td><code>COPY --from=build ...</code></td><td>Copies only the generated assets from the named build stage into Nginx's document directory.</td></tr>
+        <tr><td><code>EXPOSE 80</code></td><td>Documents the listening port; does not publish it to the host.</td></tr>
+        <tr><td><code>CMD [...]</code></td><td>Runs Nginx in the foreground as the container's main process.</td></tr>
+      </tbody></table>
+      <h3>.dockerignore</h3>
+      <pre><code>node_modules
+dist
+.git
+.env
+.env.*</code></pre>
+      <h3>Build and run</h3>
+      <pre><code>docker build -t frontend:1.0 .
+docker run -d --name frontend -p 8082:80 frontend:1.0</code></pre>
+      <p>Open <code>http://localhost:8082</code>. Client-side routing may need an Nginx fallback configuration. This Dockerfile is for static assets; a Next.js SSR app needs a Node runtime instead. Frontend environment values bundled during the build are visible to visitors and must not contain secrets.</p>
+      <p>Reference: <a href="https://docs.docker.com/build/building/multi-stage/">Docker multi-stage builds</a>.</p>
+    </div>
+  </details>
+
+  <details class="qa">
+    <summary><span class="q-num">Q5.</span> What is Docker, and why is it used?</summary>
     <div class="qa-body">
       <p>Docker packages an application and its dependencies into a portable container. The container runs consistently across a developer's machine, CI, staging, and production, which reduces environment-specific problems and makes applications easier to build, ship, and scale.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q2.</span> What is the difference between a Docker image and a container?</summary>
+    <summary><span class="q-num">Q6.</span> What is the difference between a Docker image and a container?</summary>
     <div class="qa-body">
       <p>An <strong>image</strong> is an immutable template containing the application, runtime, libraries, and filesystem. A <strong>container</strong> is a running or stopped instance of that image. Many isolated containers can be created from the same image.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q3.</span> What is a Dockerfile?</summary>
+    <summary><span class="q-num">Q7.</span> What is a Dockerfile?</summary>
     <div class="qa-body">
       <p>A Dockerfile is a text file containing instructions used to build an image. Common instructions include <code>FROM</code> for the base image, <code>WORKDIR</code> for the working directory, <code>COPY</code> for files, <code>RUN</code> for build commands, <code>EXPOSE</code> for documenting a port, and <code>CMD</code> for the default startup command.</p>
       <pre><code>FROM node:22-alpine
@@ -29,35 +186,35 @@ CMD ["node", "server.js"]</code></pre>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q4.</span> What is the difference between <code>RUN</code>, <code>CMD</code>, and <code>ENTRYPOINT</code>?</summary>
+    <summary><span class="q-num">Q8.</span> What is the difference between <code>RUN</code>, <code>CMD</code>, and <code>ENTRYPOINT</code>?</summary>
     <div class="qa-body">
       <p><code>RUN</code> executes while the image is being built and creates a new image layer. <code>CMD</code> provides the default command or arguments when a container starts and is easily overridden. <code>ENTRYPOINT</code> defines the container's main executable; command-line arguments are normally appended to it.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q5.</span> How does Docker port mapping work?</summary>
+    <summary><span class="q-num">Q9.</span> How does Docker port mapping work?</summary>
     <div class="qa-body">
       <p>A container has its own network namespace, so an application port is not automatically accessible from the host. The command <code>docker run -p 8080:3000 my-api</code> maps host port <code>8080</code> to port <code>3000</code> inside the container. <code>EXPOSE 3000</code> documents the intended container port but does not publish it.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q6.</span> What are Docker volumes, and when should you use them?</summary>
+    <summary><span class="q-num">Q10.</span> What are Docker volumes, and when should you use them?</summary>
     <div class="qa-body">
       <p>Volumes store data outside a container's writable layer, allowing it to survive container removal and be shared or backed up. They are useful for databases and other persistent data. Containers themselves should remain disposable; source code is often bind-mounted during local development but copied into the image for production.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q7.</span> What is Docker Compose?</summary>
+    <summary><span class="q-num">Q11.</span> What is Docker Compose?</summary>
     <div class="qa-body">
       <p>Docker Compose defines and runs a multi-container application from a YAML file. A MERN development setup might declare an API, React client, and MongoDB service along with their ports, environment variables, volumes, and shared network. <code>docker compose up</code> starts the complete stack.</p>
     </div>
   </details>
 
   <details class="qa">
-    <summary><span class="q-num">Q8.</span> How is Docker commonly used in a CI/CD pipeline?</summary>
+    <summary><span class="q-num">Q12.</span> How is Docker commonly used in a CI/CD pipeline?</summary>
     <div class="qa-body">
       <p>The pipeline builds an image from a reviewed Dockerfile, runs tests and security scans, tags the image with a unique version such as the commit SHA, and pushes it to a container registry. Deployment then pulls that exact image into each environment. Avoid relying only on the mutable <code>latest</code> tag because it does not identify a specific build.</p>
     </div>
