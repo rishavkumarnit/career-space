@@ -792,6 +792,36 @@
       </details>
 
       <details class="qa">
+        <summary>How did text representations evolve from BoW and TF-IDF to contextual embeddings?</summary>
+        <div class="body">
+          <div class="ans">
+            <p>These three stages describe a useful progression from counting words to learning meaning in context. Classical methods are sparse text representations; they are not learned dense embeddings in the usual modern sense.</p>
+            <p><b>Stage 1: Classical methods — Bag of Words (BoW) and TF-IDF</b></p>
+            <ul>
+              <li><b>BoW:</b> represent a document by word counts over a shared vocabulary. With vocabulary <code>[cat, dog, sleeps]</code>, “cat sleeps” becomes <code>[1, 0, 1]</code> and “dog sleeps” becomes <code>[0, 1, 1]</code>.</li>
+              <li><b>TF-IDF:</b> weight terms by their frequency in a document and their rarity across the corpus. Common terms receive less emphasis than terms that help distinguish documents.</li>
+              <li><b>Properties and usage:</b> vectors are usually sparse and vocabulary-sized. Useful for lexical matching and classification baselines. Unigram versions ignore word order and do not directly capture synonyms or context-dependent meanings.</li>
+            </ul>
+            <p><b>Stage 2: Word embeddings — dense vectors</b></p>
+            <ul>
+              <li><b>Examples:</b> Word2Vec and GloVe learn compact vectors from patterns of word co-occurrence. Words used in similar contexts can have similar vectors.</li>
+              <li><b>Static meaning:</b> a trained static model assigns one vector to each vocabulary word. “Bank” gets the same vector in “river bank” and “bank loan,” mixing its possible meanings.</li>
+              <li><b>Usage and limitation:</b> useful for word similarity and as features for downstream models. Averaging word vectors gives a simple sentence representation but loses word order and much contextual detail.</li>
+            </ul>
+            <p><b>Stage 3: Contextual embeddings — dense vectors with contextual meaning</b></p>
+            <ul>
+              <li><b>Examples:</b> ELMo and BERT produce token representations that depend on the surrounding text.</li>
+              <li><b>Context-dependent meaning:</b> the contextual representation of “bank” differs between “I sat on the river bank” and “I applied for a bank loan.”</li>
+              <li><b>Usage:</b> useful for language understanding tasks that need the meaning of a particular word occurrence. For sentence or chunk retrieval, use an embedding model trained for text similarity or retrieval; raw contextual token vectors are not automatically good document embeddings.</li>
+            </ul>
+            <p><b>Connection to RAG:</b> a text embedding model encodes each chunk and query into compatible vectors for similarity search. Dense retrieval can match related wording, while lexical retrieval helps with exact terms; hybrid retrieval combines them. These stages do not mean older methods are obsolete.</p>
+            <p><b>Further reading:</b> <a href="https://github.com/scikit-learn/scikit-learn/blob/main/doc/modules/feature_extraction.rst" target="_blank" rel="noopener noreferrer">scikit-learn on BoW and TF-IDF</a> and <a href="https://aclanthology.org/D19-1006/" target="_blank" rel="noopener noreferrer">research on contextual word representations</a>.</p>
+          </div>
+          <div class="why"><b>Interview-ready version:</b> BoW and TF-IDF represent lexical occurrence and importance; static word embeddings learn dense word-level relationships; contextual embeddings represent a word according to its surrounding text. RAG typically uses a model trained to embed whole queries and passages for retrieval.</div>
+        </div>
+      </details>
+
+      <details class="qa">
         <summary>Walk me through <code>find_relevant_chunks</code>.</summary>
         <div class="body">
           <div class="ans"><p>Embeds the English question with <code>text-embedding-3-small</code>, runs a MongoDB Atlas <code>$vectorSearch</code> against the <code>document_chunks</code> collection (<code>numCandidates=100</code>, <code>limit=4</code> by default), then filters results in Python against a similarity threshold (<code>RAG_MATCH_THRESHOLD</code>, default 0.75) before returning them. No crop/location filter — general documents are matched on similarity alone, unlike the verified-answer cache.</p></div>
@@ -812,15 +842,20 @@
         <div class="body">
           <div class="ans">
             <ul>
-              <li><b>Fixed-size chunking:</b> split every <em>n</em> characters or tokens. It is simple and predictable, but can cut sentences or ideas in half.</li>
-              <li><b>Recursive chunking:</b> split using a hierarchy of separators such as headings, paragraphs, sentences, and then words. It is a strong general-purpose default because it tries to preserve natural boundaries. This project uses <code>RecursiveCharacterTextSplitter</code>.</li>
-              <li><b>Sentence or paragraph chunking:</b> keep complete sentences or paragraphs together. It is easy to explain and preserves readable units, but chunk sizes can vary widely.</li>
-              <li><b>Document-structure chunking:</b> use Markdown/HTML headings, PDF sections, pages, or chapters. It works well when documents have reliable structure and metadata matters.</li>
-              <li><b>Semantic chunking:</b> split where the meaning changes, often using embedding similarity between neighbouring sentences. It can produce coherent chunks, but costs more and needs evaluation.</li>
+              <li><b>1. Character length based splitting:</b> divide text into chunks with a fixed character limit, for example 1,000 characters with 100 characters of overlap. Useful for a simple, inexpensive baseline, but it can cut sentences or ideas in half. Character counts are not token counts; use the model's tokenizer when enforcing token limits.</li>
+              <li><b>2. Text structure based splitting:</b> use natural text boundaries such as paragraphs, sentences, and words. A recursive splitter tries larger boundaries first, then smaller ones when a chunk is too large. Useful for ordinary prose where related sentences should stay together. This project uses <code>RecursiveCharacterTextSplitter</code>, configured to measure size in tokens.</li>
+              <li><b>3. Document structure based splitting:</b> use explicit document elements such as Markdown headings, HTML sections, or chapters, retaining the section hierarchy as metadata. For example, keep a policy's eligibility and refund sections separate. Useful for manuals and structured documentation; oversized sections still need further splitting, and a page break alone may not mark a complete idea.</li>
+              <li><b>4. Semantic chunking:</b> detect changes in meaning, often by comparing embeddings of neighbouring sentences or sentence groups. For example, split when an article moves from irrigation to pest control even without a heading. Useful when formatting is weak but topics change clearly. Embedding computation adds cost, and similarity thresholds and chunk sizes need evaluation.</li>
+              <li><b>5. LLM based chunking:</b> ask an LLM to identify topic boundaries or group passages into coherent units. For example, have it identify where a transcript switches from pricing to onboarding. Useful for ambiguous, loosely structured text, but it adds inference cost, latency, and variability. Have the model return boundary IDs or offsets, then slice the original text and validate coverage so content is not rewritten or omitted.</li>
+            </ul>
+            <p><b>Key distinction:</b> text structure uses prose boundaries; document structure uses the document's explicit hierarchy; semantic chunking commonly uses embedding similarity; LLM based chunking asks a language model to decide the boundaries. These approaches can be combined.</p>
+            <p><b>Additional strategies:</b></p>
+            <ul>
               <li><b>Parent-child or hierarchical chunking:</b> retrieve small child chunks for precision, then attach the larger parent section for enough context. It balances precise search with complete answers.</li>
               <li><b>Table/code-aware chunking:</b> preserve headers with rows, code blocks with surrounding explanation, and multi-page tables as structured units. Generic text splitting can destroy their meaning.</li>
             </ul>
             <p><b>Overlap</b> is commonly added to fixed or recursive chunks so information at a boundary appears in both chunks. Too little overlap loses context; too much duplicates content, storage, and retrieved evidence.</p>
+            <p><b>Further reading:</b> <a href="https://www.langchain.com/blog/a-chunk-by-any-other-name" target="_blank" rel="noopener noreferrer">LangChain on document structure and chunk metadata</a>.</p>
           </div>
           <div class="why"><b>Interview-ready version:</b> Start with token-based recursive chunking, then evaluate it against your corpus. Move to structural, semantic, parent-child, or table-aware chunking only when the document type and retrieval failures justify the extra complexity.</div>
         </div>
@@ -860,8 +895,57 @@
       <details class="qa">
         <summary>What actually is an embedding, and why does similarity between them mean anything?</summary>
         <div class="body">
-          <div class="ans"><p>An embedding is a fixed-length vector (1536 dimensions for <code>text-embedding-3-small</code>) produced by a model trained so that semantically similar text ends up close together in that vector space, and dissimilar text ends up far apart. "Similar" is measured with a distance/similarity metric — cosine similarity in my case, which measures the angle between two vectors rather than their raw magnitude, so it's not thrown off by one text being longer than another.</p></div>
+          <div class="ans"><p>An embedding is a fixed-length vector (1536 dimensions for <code>text-embedding-3-small</code>) produced by a model trained so that semantically similar text ends up close together in that vector space, and dissimilar text ends up far apart. "Similar" is measured with a distance/similarity metric — cosine similarity in my case, which compares vector directions and ignores their magnitudes. Vector magnitude is not simply text length; the useful geometry depends on the model and its training.</p></div>
           <div class="why"><b>Why this matters:</b> "trained so that meaning maps to geometry" is the one-sentence version that shows real understanding versus reciting "it turns text into numbers."</div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>What are Euclidean distance, cosine similarity, and dot product, and why use cosine for embeddings?</summary>
+        <div class="body">
+          <div class="ans">
+            <p>For vectors <code>x = (x₁, …, xₙ)</code> and <code>y = (y₁, …, yₙ)</code>, the dot product is <code>x · y = Σᵢ xᵢyᵢ</code> and the vector norm is <code>‖x‖₂ = √(Σᵢ xᵢ²)</code>.</p>
+            <p><b>Euclidean distance:</b> the straight-line distance between two points. It depends on both direction and magnitude; <b>smaller is closer</b>.</p>
+            <pre><code>d(x, y) = ‖x − y‖₂
+        = √(Σᵢ (xᵢ − yᵢ)²)</code></pre>
+            <p>Its range is <code>[0, ∞)</code>. A distance of zero means the vectors are identical.</p>
+            <p><b>Cosine similarity:</b> the cosine of the angle between two nonzero vectors. Dividing by their norms removes magnitude; <b>larger is more similar</b>.</p>
+            <pre><code>cosine_similarity(x, y) = (x · y) / (‖x‖₂ ‖y‖₂)
+                        = (Σᵢ xᵢyᵢ) / (√(Σᵢ xᵢ²) √(Σᵢ yᵢ²))
+                        = cos(θ)
+
+cosine_distance(x, y) = 1 − cosine_similarity(x, y)</code></pre>
+            <ul>
+              <li><b>1:</b> same direction; <b>0:</b> perpendicular; <b>−1:</b> opposite directions. These are geometric relationships, not guarantees about language meaning.</li>
+              <li>Cosine similarity ranges from <code>−1</code> to <code>1</code>; cosine distance ranges from <code>0</code> to <code>2</code>. Cosine is undefined for a zero vector.</li>
+              <li>Cosine similarity is a similarity score, not a distance metric. The commonly named cosine distance does not satisfy every metric axiom, including the triangle inequality.</li>
+            </ul>
+            <p><b>Example:</b> let <code>x = (1, 2)</code> and <code>y = (2, 4)</code>.</p>
+            <pre><code>Euclidean distance = √((1 − 2)² + (2 − 4)²) = √5 ≈ 2.236
+Cosine similarity  = (1×2 + 2×4) / (√5 × √20) = 1</code></pre>
+            <p>The vectors have different lengths but point in exactly the same direction. Euclidean distance detects the size difference; cosine treats them as maximally aligned.</p>
+            <p><b>Why cosine for text embeddings?</b> When a model encodes useful semantic relationships in vector direction, cosine compares those relationships without letting vector magnitude dominate. It is invariant to positive rescaling: multiplying either vector by a positive number does not change the similarity. This is useful when magnitude is not a relevant signal for retrieval.</p>
+            <p><b>Dot product (inner product):</b> multiply corresponding components and add the results. The vectors must have the same dimensionality; for meaningful embedding comparisons, they must also come from a compatible embedding space.</p>
+            <pre><code>x · y = Σᵢ xᵢyᵢ = ‖x‖₂ ‖y‖₂ cos(θ)
+
+A = (2, 3, 5)
+B = (1, 2, 4)
+A · B = (2 × 1) + (3 × 2) + (5 × 4)
+      = 2 + 6 + 20 = 28</code></pre>
+            <p><b>Why unbounded?</b> Unlike cosine, dot product does not divide by vector lengths. For unrestricted real vectors, it has no fixed upper or lower bound. Scaling A by 10 changes the example's dot product from 28 to 280 without changing its direction. With unit-normalized vectors, dot product equals cosine and is bounded between −1 and 1.</p>
+            <p><b>When to use it:</b> use dot-product scoring when the embedding model is trained for it and vector magnitude is a useful signal, or when vectors are normalized so it gives the same score as cosine. In maximum-inner-product retrieval, larger scores rank higher. A larger magnitude can increase a positive score without improving directional alignment; a score of 28 is not a percentage or probability.</p>
+            <p><b>Comparison:</b> Euclidean distance measures separation (lower is closer); cosine compares directions (higher is more aligned); dot product combines directional alignment and both vector lengths (higher ranks first for inner-product retrieval).</p>
+            <p><b>Cosine is not always better:</b> use the similarity function the embedding model was trained or evaluated with. Some models encode useful information in magnitude. Also, vector norm is not a reliable proxy for document length, and cosine cannot fix poor embeddings or unsuitable chunks.</p>
+            <p><b>Which distance function should I use for OpenAI embeddings?</b> OpenAI recommends cosine similarity. Its embeddings have unit L2 norm, so cosine can be calculated directly as a dot product, avoiding repeated norm calculations. Exact cosine and Euclidean searches therefore give equivalent rankings. <a href="https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use" target="_blank" rel="noopener noreferrer">Official OpenAI documentation</a>.</p>
+            <p><b>“Length 1” means magnitude, not dimensionality:</b> a vector can have 1,536 components while its L2 norm is 1. Normalizing a nonzero vector means dividing every component by its norm: <code>x̂ = x / ‖x‖₂</code>. If you later transform the vectors, verify that they still have unit norm before treating dot product as cosine.</p>
+            <p><b>For unit-normalized vectors, cosine and Euclidean retrieval rankings are equivalent:</b></p>
+            <pre><code>If ‖x‖₂ = ‖y‖₂ = 1:
+    cosine_similarity(x, y) = x · y
+    ‖x − y‖₂² = 2 − 2(x · y)
+              = 2(1 − cosine_similarity(x, y))</code></pre>
+            <p>Thus maximizing cosine similarity or dot product gives the same exact nearest-neighbour ranking as minimizing Euclidean distance on unit vectors. Their numeric scores and thresholds differ. A vector database may also transform its returned scores, so check the score definition before applying a threshold.</p>
+          </div>
+          <div class="why"><b>Interview-ready version:</b> Euclidean distance measures straight-line separation; cosine similarity measures directional alignment after removing magnitude. Cosine is useful when semantic direction matters more than vector length. For unit-normalized embeddings, cosine, dot product, and Euclidean distance produce equivalent rankings.</div>
         </div>
       </details>
 
@@ -1304,6 +1388,47 @@ with path.open("r", encoding="utf-8") as file:
             </ul>
           </div>
           <div class="why"><b>Interview-ready version:</b> Use <code>with</code> for deterministic closure, set the text encoding, stream large files, use format-specific parsers, and use atomic replacement when a partially written file would be dangerous.</div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>How do you use asyncio to run tasks concurrently in Python?</summary>
+        <div class="body">
+          <div class="ans">
+            <p><code>asyncio</code> is Python's standard-library toolkit for asynchronous programming. Use it to overlap I/O-bound work, such as independent API requests, database calls with an async driver, or network operations, while each operation waits.</p>
+            <pre><code>import asyncio
+
+async def task(name):
+    print(f"{name} started")
+    await asyncio.sleep(3)
+    print(f"{name} completed")
+
+async def main():
+    await asyncio.gather(
+        task("A"),
+        task("B"),
+        task("C")
+    )
+
+asyncio.run(main())</code></pre>
+            <p><b>Typical output:</b></p>
+            <pre><code>A started
+B started
+C started
+A completed
+B completed
+C completed</code></pre>
+            <p>All three tasks start, yield while waiting, and complete after approximately <b>3 seconds total</b>. The sleep simulates waiting for I/O. Awaiting these three calls one after another would take approximately <b>9 seconds</b>. Do not rely on completion order for real I/O operations.</p>
+            <ul>
+              <li><b><code>async def</code>:</b> defines a coroutine function; calling it creates a coroutine object.</li>
+              <li><b><code>await asyncio.sleep(3)</code>:</b> suspends the current task without blocking the event-loop thread, allowing other tasks to progress.</li>
+              <li><b><code>asyncio.gather()</code>:</b> schedules the supplied coroutines concurrently and waits for them. Results are returned in input order; this example returns <code>None</code> for each task.</li>
+              <li><b><code>asyncio.run(main())</code>:</b> runs the async entry point and manages the event loop for a standalone script. Inside an existing async function, use <code>await main()</code> instead.</li>
+            </ul>
+            <p><b>Usage:</b> save the example as <code>asyncio_example.py</code> and run <code>python asyncio_example.py</code>. No package installation is needed. In an application, replace the sleep with an awaited operation from an async-compatible client.</p>
+            <p><b>When to avoid it:</b> asyncio does not make CPU-heavy calculations run in parallel. Blocking calls such as <code>time.sleep()</code> inside a coroutine stall the event loop; use async APIs or offload blocking I/O with <code>asyncio.to_thread()</code>.</p>
+          </div>
+          <div class="why"><b>Interview-ready version:</b> asyncio provides cooperative concurrency: while one task waits for I/O, the event loop runs another. With gather, three independent three-second waits overlap and finish in roughly three seconds.</div>
         </div>
       </details>
 
@@ -2148,6 +2273,55 @@ class LRUCache:
           <div class="ans"><p>When documents are indexed, each chunk is converted into an embedding vector. At query time, the user’s query is embedded using the same model, and the vector store compares that query vector with stored vectors using a distance or similarity measure such as cosine similarity, dot product, or Euclidean distance.</p>
           <p>Because comparing against every stored vector becomes slow at scale, vector stores build specialised indexes—often approximate nearest-neighbour (ANN) indexes such as HNSW or IVF. These trade a small amount of exactness for much faster search across high-dimensional vectors.</p></div>
           <div class="why"><b>Interview-ready version:</b> Embed the query, search for its nearest stored vectors, and return the top-k matching chunks. ANN indexes make that search fast enough for large knowledge bases.</div>
+        </div>
+      </details>
+
+      <details class="qa">
+        <summary>What are Euclidean distance, cosine similarity, and dot product, and why use cosine for embeddings?</summary>
+        <div class="body">
+          <div class="ans">
+            <p>For vectors <code>x = (x₁, …, xₙ)</code> and <code>y = (y₁, …, yₙ)</code>, the dot product is <code>x · y = Σᵢ xᵢyᵢ</code> and the vector norm is <code>‖x‖₂ = √(Σᵢ xᵢ²)</code>.</p>
+            <p><b>Euclidean distance:</b> the straight-line distance between two points. It depends on both direction and magnitude; <b>smaller is closer</b>.</p>
+            <pre><code>d(x, y) = ‖x − y‖₂
+        = √(Σᵢ (xᵢ − yᵢ)²)</code></pre>
+            <p>Its range is <code>[0, ∞)</code>. A distance of zero means the vectors are identical.</p>
+            <p><b>Cosine similarity:</b> the cosine of the angle between two nonzero vectors. Dividing by their norms removes magnitude; <b>larger is more similar</b>.</p>
+            <pre><code>cosine_similarity(x, y) = (x · y) / (‖x‖₂ ‖y‖₂)
+                        = (Σᵢ xᵢyᵢ) / (√(Σᵢ xᵢ²) √(Σᵢ yᵢ²))
+                        = cos(θ)
+
+cosine_distance(x, y) = 1 − cosine_similarity(x, y)</code></pre>
+            <ul>
+              <li><b>1:</b> same direction; <b>0:</b> perpendicular; <b>−1:</b> opposite directions. These are geometric relationships, not guarantees about language meaning.</li>
+              <li>Cosine similarity ranges from <code>−1</code> to <code>1</code>; cosine distance ranges from <code>0</code> to <code>2</code>. Cosine is undefined for a zero vector.</li>
+              <li>Cosine similarity is a similarity score, not a distance metric. The commonly named cosine distance does not satisfy every metric axiom, including the triangle inequality.</li>
+            </ul>
+            <p><b>Example:</b> let <code>x = (1, 2)</code> and <code>y = (2, 4)</code>.</p>
+            <pre><code>Euclidean distance = √((1 − 2)² + (2 − 4)²) = √5 ≈ 2.236
+Cosine similarity  = (1×2 + 2×4) / (√5 × √20) = 1</code></pre>
+            <p>The vectors have different lengths but point in exactly the same direction. Euclidean distance detects the size difference; cosine treats them as maximally aligned.</p>
+            <p><b>Why cosine for text embeddings?</b> When a model encodes useful semantic relationships in vector direction, cosine compares those relationships without letting vector magnitude dominate. It is invariant to positive rescaling: multiplying either vector by a positive number does not change the similarity. This is useful when magnitude is not a relevant signal for retrieval.</p>
+            <p><b>Dot product (inner product):</b> multiply corresponding components and add the results. The vectors must have the same dimensionality; for meaningful embedding comparisons, they must also come from a compatible embedding space.</p>
+            <pre><code>x · y = Σᵢ xᵢyᵢ = ‖x‖₂ ‖y‖₂ cos(θ)
+
+A = (2, 3, 5)
+B = (1, 2, 4)
+A · B = (2 × 1) + (3 × 2) + (5 × 4)
+      = 2 + 6 + 20 = 28</code></pre>
+            <p><b>Why unbounded?</b> Unlike cosine, dot product does not divide by vector lengths. For unrestricted real vectors, it has no fixed upper or lower bound. Scaling A by 10 changes the example's dot product from 28 to 280 without changing its direction. With unit-normalized vectors, dot product equals cosine and is bounded between −1 and 1.</p>
+            <p><b>When to use it:</b> use dot-product scoring when the embedding model is trained for it and vector magnitude is a useful signal, or when vectors are normalized so it gives the same score as cosine. In maximum-inner-product retrieval, larger scores rank higher. A larger magnitude can increase a positive score without improving directional alignment; a score of 28 is not a percentage or probability.</p>
+            <p><b>Comparison:</b> Euclidean distance measures separation (lower is closer); cosine compares directions (higher is more aligned); dot product combines directional alignment and both vector lengths (higher ranks first for inner-product retrieval).</p>
+            <p><b>Cosine is not always better:</b> use the similarity function the embedding model was trained or evaluated with. Some models encode useful information in magnitude. Also, vector norm is not a reliable proxy for document length, and cosine cannot fix poor embeddings or unsuitable chunks.</p>
+            <p><b>Which distance function should I use for OpenAI embeddings?</b> OpenAI recommends cosine similarity. Its embeddings have unit L2 norm, so cosine can be calculated directly as a dot product, avoiding repeated norm calculations. Exact cosine and Euclidean searches therefore give equivalent rankings. <a href="https://developers.openai.com/api/docs/guides/embeddings#which-distance-function-should-i-use" target="_blank" rel="noopener noreferrer">Official OpenAI documentation</a>.</p>
+            <p><b>“Length 1” means magnitude, not dimensionality:</b> a vector can have 1,536 components while its L2 norm is 1. Normalizing a nonzero vector means dividing every component by its norm: <code>x̂ = x / ‖x‖₂</code>. If you later transform the vectors, verify that they still have unit norm before treating dot product as cosine.</p>
+            <p><b>For unit-normalized vectors, cosine and Euclidean retrieval rankings are equivalent:</b></p>
+            <pre><code>If ‖x‖₂ = ‖y‖₂ = 1:
+    cosine_similarity(x, y) = x · y
+    ‖x − y‖₂² = 2 − 2(x · y)
+              = 2(1 − cosine_similarity(x, y))</code></pre>
+            <p>Thus maximizing cosine similarity or dot product gives the same exact nearest-neighbour ranking as minimizing Euclidean distance on unit vectors. Their numeric scores and thresholds differ. A vector database may also transform its returned scores, so check the score definition before applying a threshold.</p>
+          </div>
+          <div class="why"><b>Interview-ready version:</b> Euclidean distance measures straight-line separation; cosine similarity measures directional alignment after removing magnitude. Cosine is useful when semantic direction matters more than vector length. For unit-normalized embeddings, cosine, dot product, and Euclidean distance produce equivalent rankings.</div>
         </div>
       </details>
 

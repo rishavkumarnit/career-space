@@ -106,6 +106,22 @@
       <p><strong>Likely follow-up:</strong> For audit logging, I would discuss which actions and before/after values were recorded and how sensitive data was protected. For the cron job, I would explain idempotency, retries, and how duplicate processing was prevented. For hierarchical user management, I would explain how authorization was enforced server-side rather than relying only on the UI.</p>
     </div>
   </details>
+  <details class="qa">
+    <summary><span class="q-num">4.</span> Cohort support in the Vibe platform</summary>
+    <div class="qa-body">
+      <p>“I worked on introducing cohort support into the Vibe platform. Previously, the system organized learning functionality around courses and course versions. I extended this architecture by introducing cohorts within a course version and implementing the associated functionality across the application.</p>
+
+      <p>This involved updating the data model and backend APIs, propagating cohort context through services and database queries, and adapting workflows such as student enrollment, module progress tracking, quiz-attempt management, and announcements. The main engineering challenge was ensuring that existing course-version functionality continued to work correctly while supporting cohort-specific behavior.”</p>
+
+      <h2>Short version for your notes</h2>
+      <ul>
+        <li>Feature: Cohort management within course versions.</li>
+        <li>Scope: Data model, APIs, backend services, database queries, and frontend integration.</li>
+        <li>Workflows: Enrollment, progress tracking, quiz attempts, and announcements.</li>
+        <li>Engineering focus: Cross-cutting architectural change, backward compatibility, and cohort-specific data isolation.</li>
+      </ul>
+    </div>
+  </details>
 </main>
 
 <footer class="site">Personal revision notes &middot; static HTML, no build step.</footer>
